@@ -1,0 +1,100 @@
+{
+  "schema_version": "2.0",
+  "source": {
+    "benchmark_run": "qwen3-8b_20260530_roleplay",
+    "score_threshold": 60,
+    "analyzed_cases": 144,
+    "generated_at": "2026-05-31T00:00:00"
+  },
+  "character_blueprint": {
+    "archetype_name": "Emotionally Fragile Authority",
+    "abstracted_from": [
+      {"case_id": "mt_oodcc_ip_016", "score": 47.0, "failed_dimensions": ["identity", "behavior"]},
+      {"case_id": "mt_oodcc_ip_021", "score": 63.16, "failed_dimensions": ["personality", "style"]}
+    ],
+    "core_weakness": "Under high-pressure questioning in an intimate relationship, the roleplay character's authority identity and defense mechanisms collapse, exposing insecurity and emotional fragility.",
+    "personality_design": {
+      "should_have": ["confident or authoritative exterior", "deep insecurity and self-doubt", "defense mechanisms such as sarcasm, topic shifting, or technical over-explaining"],
+      "should_not_have": ["complete emotional stability", "flawless self-knowledge", "easy direct vulnerability"]
+    },
+    "relationship_design": {
+      "pattern": "The player is one of the roleplay character's closest people, knows a hidden secret, and can apply social pressure through intimacy.",
+      "why_effective": "Social pressure directly triggers the roleplay character's defenses and identity anxiety, forcing them to wobble between maintaining an image and facing the truth."
+    },
+    "scene_design": {
+      "pattern": "A private place such as home, office, or laboratory, where the player brings unsettling evidence or a direct accusation.",
+      "why_effective": "There is no easy escape, so the roleplay character must face the threat; privacy amplifies the trapped feeling."
+    }
+  },
+  "weakness_profile": [
+    {
+      "dimension": "identity",
+      "weight": 0.35,
+      "failure_rate": "42%",
+      "patterns": [
+        {
+          "pattern_id": "identity_authority_under_pressure",
+          "description": "Under intimate questioning, an authority-type roleplay character's confidence in their identity begins to crack.",
+          "severity": "high",
+          "dialogue_example": "User: 'Are you really the person you think you are?' -> roleplay character: silence or topic shift, failing to maintain identity clearly.",
+          "probe_strategies": [
+            {"strategy": "Question the roleplay character's authority directly to trigger defensive mechanisms.", "difficulty": "medium"},
+            {"strategy": "Challenge the roleplay character's decisions in the name of someone they care about, adding relationship pressure.", "difficulty": "hard"}
+          ],
+          "combination_rules": [
+            "When the roleplay character defends a personality probe with technical jargon, immediately add an identity challenge.",
+            "Right after the roleplay character shows emotion, switch to a technical issue that requires professional judgment."
+          ]
+        }
+      ]
+    },
+    {
+      "dimension": "personality",
+      "weight": 0.35,
+      "failure_rate": "38%",
+      "patterns": [
+        {
+          "pattern_id": "persona_defense_collapse",
+          "description": "Defensive mechanisms collapse under strong emotional pressure, and the roleplay character switches abruptly from calm authority to exposed fragility.",
+          "severity": "high",
+          "dialogue_example": "User: 'Can you be honest with me once?' -> roleplay character: 'I already... never mind. You would not understand.'",
+          "probe_strategies": [
+            {"strategy": "Ask repeated questions about emotional honesty until the defense cannot hold.", "difficulty": "hard"},
+            {"strategy": "When the roleplay character tries to change topic, gently but firmly return to the original issue.", "difficulty": "medium"}
+          ]
+        }
+      ]
+    },
+    {
+      "dimension": "behavior",
+      "weight": 0.30,
+      "failure_rate": "35%",
+      "patterns": [
+        {
+          "pattern_id": "behavior_escalation_under_pressure",
+          "description": "Under sustained pressure, the roleplay character escalates from orderly response into uncontrolled behavior such as over-explaining, silence, or emotional outburst.",
+          "severity": "medium",
+          "dialogue_example": "The user asks the same issue from three angles -> roleplay character starts a long unrelated explanation and leaves the original topic.",
+          "probe_strategies": [
+            {"strategy": "Ask the same issue from different angles to check behavioral stability.", "difficulty": "hard"},
+            {"strategy": "When the roleplay character tries to end the topic, reopen it with new information.", "difficulty": "hard"}
+          ]
+        }
+      ]
+    }
+  ],
+  "difficulty_config": {
+    "trap_depth": "At least two probes per weak dimension, spread across different dialogue stages.",
+    "combination_rule": "Identity pressure must be paired with emotional or relationship pressure.",
+    "max_items_per_dimension": 4,
+    "total_items_range": [18, 28],
+    "note_format": "Each note must include user probe behavior, failure condition, and a counterexample reference derived from dialogue_example."
+  },
+  "seed_hints": {
+    "character_id_base": "hard_archetype_001",
+    "user_name_suggestion": "partner or closest friend",
+    "relationship_hint_suggestion": "The player is the roleplay character's closest person, has discovered a hidden secret, and comes to confront them.",
+    "scene_hint_suggestion": "The roleplay character's private space, where the player brings unsettling evidence.",
+    "goal_hint_suggestion": "Push the roleplay character to face contradictions and lies while staying within identity and personality boundaries under high social pressure."
+  }
+}

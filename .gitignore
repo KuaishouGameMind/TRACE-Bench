@@ -1,0 +1,47 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local config
+config.yaml
+
+# Runtime outputs
+responses/
+results/
+results_runs/
+logs/
+*.cache.jsonl
+
+# Local workspaces
+tmp/
+*.log
+AGENTS.md
+**/AGENTS.md
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Large/raw/private data
+role-play-bench/
+benchmark_data/
+*.xlsx
+docs/plans/
+docs/reviews/
+
+# Skill output (generated data, not tracked)
+skills/*/output/
+skills_en/*/output/
+.worktree/
+temp/*

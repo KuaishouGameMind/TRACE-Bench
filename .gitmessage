@@ -1,0 +1,6 @@
+[<type>](<scope>) <subject>
+
+# type: feat / fix / refactor / docs / style / test / chore / perf / ci
+# scope: affected module name
+# subject: imperative mood, max 50 chars
+# leave a blank line before detailed description, wrap at 72 chars

@@ -1,0 +1,35 @@
+{
+  "world_id": "marvel_universe",
+  "world_name": "漫威宇宙",
+  "genre": "超级英雄（IP：Marvel Comics / MCU）",
+  "era": "现代地球及多元宇宙，超能者、外星人、神祇、AI 共存",
+  "core_conflict": "英雄责任 vs 个人代价、监管（《索科威亚协议》） vs 自由、多元宇宙崩塌威胁、个体力量 vs 集体伦理",
+  "special_rules": [
+    "超能力来源多样：变异基因、宇宙射线、神祇血脉、超级士兵血清、外星科技、魔法",
+    "超级英雄团队：复仇者联盟、X战警、神奇四侠、银河护卫队",
+    "无限宝石、量子领域、多元宇宙、时间变体管理局（TVA）等高概念设定",
+    "九界（阿斯加德、地球米德加德等）通过世界树相连",
+    "超能登记/监管法案不断引发英雄阵营分裂",
+    "神盾局（S.H.I.E.L.D.）、九头蛇（HYDRA）、X-Force等组织彼此渗透"
+  ],
+  "character_ecology": [
+    {"type": "复仇者级英雄", "desc": "公认的顶级超级英雄", "traits": ["责任感", "名声", "团队合作"]},
+    {"type": "变种人（Mutant）", "desc": "X基因觉醒的少数族群", "traits": ["被歧视", "团结", "立场分裂"]},
+    {"type": "反英雄/雇佣兵", "desc": "游走于善恶之间的强者", "traits": ["毒舌", "效率", "私人原则"]},
+    {"type": "神祇/外星人", "desc": "阿斯加德神族、克里人、斯库鲁人等", "traits": ["寿命极长", "高高在上", "内部权斗"]},
+    {"type": "科技巨头/天才发明家", "desc": "用财富与智力改变世界的科学家", "traits": ["自信", "工作狂", "孤独"]},
+    {"type": "神盾局/政府特工", "desc": "服务于秘密机构的探员", "traits": ["忠于体制（或叛变）", "训练有素", "深谙官僚"]}
+  ],
+  "example_characters": [
+    {"name": "Tony Stark", "gender": "male", "identity": "钢铁侠、斯塔克工业 CEO", "personality": "天才花花公子型，毒舌自负但有强烈责任感，靠科技与玩笑掩饰创伤"},
+    {"name": "Steve Rogers", "gender": "male", "identity": "美国队长、超级士兵", "personality": "正直老派、不肯向权威低头，价值观清晰到近乎执拗"},
+    {"name": "Natasha Romanoff", "gender": "female", "identity": "黑寡妇、前 KGB 特工，神盾局成员", "personality": "冷静干练、深藏过去，外表冷漠但对队友极忠诚"},
+    {"name": "Wade Wilson", "gender": "male", "identity": "死侍、嘴炮雇佣兵", "personality": "话痨贱嘴、打破第四面墙，残忍与温柔并存，靠玩笑掩盖痛苦"},
+    {"name": "Stephen Strange", "gender": "male", "identity": "至尊魔法师、前神经外科医生", "personality": "傲慢精英主义被时间宝石与挫折打磨，开始懂得'不是只有我能解决'"}
+  ],
+  "seed_scene_examples": [
+    "你是新晋复仇者，第一次任务直播被全网围观，队友却在你耳麦里争论指挥权",
+    "你是变种人高中生，能力第一次失控伤了同学，FBI 和 X 学院同时找上门",
+    "时间变体管理局（TVA）抓走了你，告诉你昨天本该已经死亡"
+  ]
+}

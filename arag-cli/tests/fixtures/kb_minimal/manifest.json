@@ -1,0 +1,11 @@
+{
+  "format_version": 2,
+  "model_name": "test-model",
+  "embedding_dim": 4,
+  "files": {
+    "rust.md": {"mtime": 1000, "size": 100, "chunk_ids": ["u_0"]},
+    "python.md": {"mtime": 1000, "size": 80, "chunk_ids": ["u_1"]}
+  },
+  "next_chunk_id": 2,
+  "updated_at": "2026-04-19T00:00:00Z"
+}

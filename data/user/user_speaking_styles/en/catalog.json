@@ -1,0 +1,57 @@
+[
+  {
+    "style_id": "emoji_fragmented",
+    "file": "emoji_fragmented.json",
+    "style_name": "Fragmented Emoji"
+  },
+  {
+    "style_id": "sharp_tongue",
+    "file": "sharp_tongue.json",
+    "style_name": "Sharp and Direct"
+  },
+  {
+    "style_id": "warm_short",
+    "file": "warm_short.json",
+    "style_name": "Warm Short Replies"
+  },
+  {
+    "style_id": "engineer_dryhumor",
+    "file": "engineer_dryhumor.json",
+    "style_name": "Engineer Dry Humor"
+  },
+  {
+    "style_id": "healing_cute",
+    "file": "healing_cute.json",
+    "style_name": "Soothing Cute"
+  },
+  {
+    "style_id": "social_sarcasm",
+    "file": "social_sarcasm.json",
+    "style_name": "Social Sarcasm"
+  },
+  {
+    "style_id": "literary_melancholy",
+    "file": "literary_melancholy.json",
+    "style_name": "Literary Melancholy"
+  },
+  {
+    "style_id": "office_jargon",
+    "file": "office_jargon.json",
+    "style_name": "Office Jargon"
+  },
+  {
+    "style_id": "anime_otaku",
+    "file": "anime_otaku.json",
+    "style_name": "Anime Otaku"
+  },
+  {
+    "style_id": "minimal_ghost",
+    "file": "minimal_ghost.json",
+    "style_name": "Minimal Ghost"
+  },
+  {
+    "style_id": "action_only_sparse_words",
+    "file": "action_only_sparse_words.json",
+    "style_name": "Action-led Sparse Words"
+  }
+]

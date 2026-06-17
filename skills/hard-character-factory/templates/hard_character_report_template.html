@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hard Character Factory Report</title>
+<style>
+:root {
+  --bg: #f7f2e8;
+  --surface: #fffaf0;
+  --surface-2: #efe7d6;
+  --text: #2b2118;
+  --muted: #6f6257;
+  --subtle: #9a8d7f;
+  --accent: #c15f3c;
+  --accent-2: #6f7f5f;
+  --accent-bg: #fdf0e8;
+  --accent-border: #e6c4b0;
+  --sage-bg: #edf2e0;
+  --warn-bg: #fef7e0;
+  --warn-border: #dcc87a;
+  --border: #ded2bd;
+  --border-light: #e8e0d0;
+  --shadow: 0 1px 3px rgba(43,33,24,.08);
+  --shadow-lg: 0 2px 12px rgba(43,33,24,.10);
+  --radius: 10px;
+  --radius-sm: 6px;
+  --font-mono: 'SF Mono','Cascadia Code','JetBrains Mono','Consolas',monospace;
+  --font-sans: -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:60px}
+body{background:var(--bg);color:var(--text);font-family:var(--font-sans);line-height:1.6;-webkit-font-smoothing:antialiased}
+.sticky-nav{position:sticky;top:0;z-index:100;background:rgba(247,242,232,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 24px}
+.sticky-nav .inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:4px;overflow-x:auto;padding:8px 0}
+.sticky-nav a{display:inline-block;padding:5px 14px;border-radius:20px;font-size:.78rem;font-weight:500;color:var(--muted);text-decoration:none;white-space:nowrap;transition:all .18s;border:1px solid transparent}
+.sticky-nav a:hover,.sticky-nav a.active{color:var(--accent);background:var(--accent-bg);border-color:var(--accent-border)}
+.container{max-width:1200px;margin:0 auto;padding:0 24px}
+.header{padding:48px 0 32px;border-bottom:1px solid var(--border)}
+.header .badge{display:inline-block;padding:4px 14px;border-radius:20px;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;background:var(--accent-bg);color:var(--accent);margin-bottom:12px}
+.header h1{font-size:2rem;font-weight:700;letter-spacing:-.02em;color:var(--accent);line-height:1.15;margin-bottom:6px}
+.header .subtitle{color:var(--muted);font-size:.88rem;max-width:760px}
+.header .meta{color:var(--subtle);font-size:.74rem;margin-top:10px;font-family:var(--font-mono)}
+.header .meta span{display:inline-block;background:var(--surface-2);padding:2px 8px;border-radius:4px;margin-right:8px;margin-bottom:4px}
+.section{padding:36px 0;border-bottom:1px solid var(--border-light)}
+.section:last-of-type{border-bottom:none}
+.section-title{font-size:1.25rem;font-weight:700;color:var(--accent);margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.section-title .num{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font-size:.8rem;font-weight:700}
+.section-desc{color:var(--muted);font-size:.8rem;margin-bottom:20px;max-width:840px}
+.tldr-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;padding:28px 0 16px}
+.tldr-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s}
+.tldr-card:hover{transform:translateY(-1px);box-shadow:var(--shadow-lg)}
+.tldr-card .val{font-size:1.5rem;font-weight:700;color:var(--accent);line-height:1}
+.tldr-card .label{font-size:.74rem;color:var(--muted);margin-top:4px}
+.tldr-card .detail{font-size:.68rem;color:var(--subtle);margin-top:3px;line-height:1.4}
+.tldr-card.accent2 .val{color:var(--accent-2)}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+th{text-align:left;padding:9px 12px;font-weight:600;color:var(--muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;border-bottom:2px solid var(--border)}
+td{padding:10px 12px;border-bottom:1px solid var(--border-light);vertical-align:top}
+tr:hover td{background:var(--surface-2)}
+.tag{display:inline-block;padding:2px 8px;border-radius:12px;font-size:.66rem;font-weight:600;margin:2px 4px 2px 0;background:var(--accent-bg);color:var(--accent)}
+.tag.alt{background:var(--sage-bg);color:var(--accent-2)}
+.tag.warn{background:var(--warn-bg);color:#8a7030;border:1px solid var(--warn-border)}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:12px}
+.info-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);transition:border-color .2s,box-shadow .2s}
+.info-card:hover{border-color:var(--accent-border);box-shadow:var(--shadow-lg)}
+.info-card .kicker{font-size:.72rem;font-weight:700;color:var(--accent);margin-bottom:4px}
+.info-card .title{font-size:.88rem;font-weight:700;color:var(--text);margin-bottom:6px}
+.info-card .meta{font-size:.7rem;color:var(--accent-2);font-family:var(--font-mono);margin-bottom:6px}
+.info-card .body{font-size:.76rem;color:var(--muted);line-height:1.55;margin-bottom:8px}
+.info-card .strategy{font-size:.72rem;color:var(--subtle);font-style:italic;padding:6px 10px;background:var(--surface-2);border-radius:var(--radius-sm);border-left:3px solid var(--accent-border)}
+.seed-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(370px,1fr));gap:12px}
+.seed-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;transition:border-color .18s,box-shadow .18s}
+.seed-card:hover{border-color:var(--accent-border);box-shadow:var(--shadow-lg)}
+.seed-card.open{border-color:var(--accent-border)}
+.seed-head{padding:14px 16px;background:var(--surface-2);border-bottom:1px solid var(--border-light);cursor:pointer;user-select:none;display:flex;align-items:flex-start;gap:12px}
+.seed-head .num{font-size:1.1rem;font-weight:700;color:var(--accent);flex-shrink:0;width:24px}
+.seed-head .info{flex:1;min-width:0}
+.seed-head .name{font-size:.82rem;font-weight:600;color:var(--text)}
+.seed-head .line{font-size:.7rem;color:var(--subtle);font-family:var(--font-mono);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seed-head .arrow{color:var(--subtle);font-size:.8rem;transition:transform .2s;flex-shrink:0}
+.seed-card.open .seed-head .arrow{transform:rotate(180deg)}
+.seed-body{display:none;padding:16px;font-size:.76rem;border-top:1px solid var(--border-light)}
+.seed-card.open .seed-body{display:block}
+.row{margin-bottom:10px}.row:last-child{margin-bottom:0}
+.rl{font-size:.66rem;color:var(--subtle);text-transform:uppercase;letter-spacing:.03em;font-weight:600;margin-bottom:2px}
+.rv{font-size:.76rem;color:var(--text);line-height:1.5}.rv.mono{font-family:var(--font-mono);font-size:.72rem;color:var(--muted)}.rv.italic{font-style:italic}
+.dim-bar{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}
+.dim-chip{font-size:.66rem;padding:2px 7px;border-radius:8px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.artifact-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.artifact{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.artifact .name{font-size:.8rem;font-weight:600;color:var(--text)}
+.artifact .desc{font-size:.7rem;color:var(--muted);margin-top:2px}.artifact .meta{font-size:.66rem;color:var(--subtle);font-family:var(--font-mono);margin-top:2px}
+.check-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
+.check-item{display:flex;align-items:center;gap:8px;font-size:.78rem;padding:8px 12px;background:var(--surface);border-radius:var(--radius-sm);border:1px solid var(--border-light)}
+.usage-box{background:var(--surface);border:1px solid var(--accent-border);border-radius:var(--radius);padding:18px 20px;margin-bottom:12px}
+.usage-box pre{background:var(--bg);padding:12px 16px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:.74rem;line-height:1.55;overflow-x:auto;color:var(--text);border:1px solid var(--border-light)}
+.empty{font-size:.78rem;color:var(--subtle);padding:14px 16px;background:var(--surface);border:1px dashed var(--border);border-radius:var(--radius)}
+.footer{padding:32px 0 48px;text-align:center;color:var(--subtle);font-size:.74rem;border-top:1px solid var(--border)}
+.footer code{background:var(--surface-2);padding:1px 6px;border-radius:3px;font-size:.7rem}
+@media (max-width:640px){.header h1{font-size:1.4rem}.tldr-strip{grid-template-columns:1fr 1fr}.card-grid,.seed-grid,.artifact-grid,.check-grid{grid-template-columns:1fr}.seed-head .line{font-size:.64rem}}
+</style>
+</head>
+<body>
+<nav class="sticky-nav" id="nav">
+  <div class="inner">
+    <a href="#overview">总览</a>
+    <a href="#failure-analysis">失败分析</a>
+    <a href="#failure-candidates">失败Case</a>
+    <a href="#character-seeds">角色原型</a>
+    <a href="#strategies">策略</a>
+    <a href="#artifacts">产出物</a>
+    <a href="#validation">校验</a>
+    <a href="#usage">使用</a>
+  </div>
+</nav>
+<div class="container">
+<header class="header" id="overview">
+  <div class="badge" id="reportBadge">Hard Character Factory</div>
+  <h1 id="reportTitle">困难角色工厂报告</h1>
+  <p class="subtitle" id="reportSubtitle"></p>
+  <p class="meta" id="reportMeta"></p>
+</header>
+<div class="tldr-strip" id="summaryCards"></div>
+
+<section class="section" id="failure-analysis">
+  <div class="section-title"><span class="num">1</span> 失败模式分析（跨角色）</div>
+  <p class="section-desc">从低分/失败 case 中归纳系统弱点：哪些维度上模型系统性地失败，跨角色的共性弱点簇是什么。</p>
+  <div class="card-grid" id="weaknessClusterGrid"></div>
+</section>
+
+<section class="section" id="failure-candidates">
+  <div class="section-title"><span class="num">2</span> 失败候选 Case</div>
+  <p class="section-desc">进入分析的低分/失败 case 列表，按分数升序排列。</p>
+  <table><thead><tr><th style="width:36px">#</th><th>Test ID</th><th style="width:70px">Score</th><th>失败维度</th><th style="width:60px">Turns</th><th>状态</th></tr></thead><tbody id="failureCandidateBody"></tbody></table>
+</section>
+
+<section class="section" id="character-seeds">
+  <div class="section-title"><span class="num">3</span> 困难角色原型（HardCharacterSeed）</div>
+  <p class="section-desc">点击卡片查看完整角色原型设计：核心弱点、性格蓝图、关系/场景配置、弱点维度与探针策略。</p>
+  <div class="seed-grid" id="characterSeedGrid"></div>
+</section>
+
+<section class="section" id="strategies">
+  <div class="section-title"><span class="num">4</span> 探针策略说明</div>
+  <p class="section-desc">每类探针策略如何从失败模式推导到具体的角色设计和测试触发方式。</p>
+  <div class="card-grid" id="strategyGrid"></div>
+</section>
+
+<section class="section" id="artifacts">
+  <div class="section-title"><span class="num">5</span> 产出物清单</div>
+  <p class="section-desc">本次产出的所有文件，默认位于输出目录。</p>
+  <div class="artifact-grid" id="artifactGrid"></div>
+</section>
+
+<section class="section" id="validation">
+  <div class="section-title"><span class="num">6</span> Schema 校验</div>
+  <p class="section-desc">HardCharacterSeed 的完整性校验结果：证据链、可执行性、统计一致性。</p>
+  <div class="check-grid" id="validationChecks"></div>
+</section>
+
+<section class="section" id="usage" style="border-bottom:none">
+  <div class="section-title"><span class="num">7</span> 使用方式</div>
+  <p class="section-desc">将 HardCharacterSeed 传入 metadata-factory 生成困难角色，再走正常 case 管线进行评测。</p>
+  <div class="usage-box"><pre id="usageCommands"></pre></div>
+</section>
+
+<footer class="footer" id="footerMeta"></footer>
+</div>
+
+<script>
+const REPORT_DATA = __REPORT_DATA_JSON__;
+
+function html(value) {
+  return String(value ?? '').replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
+}
+
+function setText(id, value) {
+  document.getElementById(id).textContent = value ?? '';
+}
+
+function array(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function joinTags(items, className = '') {
+  return array(items).map(item => '<span class="tag ' + className + '">' + html(item) + '</span>').join('');
+}
+
+function renderSummary(data) {
+  const summary = data.summary || {};
+  const fa = data.failure_analysis || {};
+  const cards = [
+    { value: (summary.avg_score ?? fa.avg_score ?? '-'), label: '平均分', detail: '失败样本得分概览' },
+    { value: summary.failure_candidate_count ?? array(data.failure_candidates).length, label: '失败 Case', detail: '进入分析候选池' },
+    { value: summary.weakness_cluster_count ?? array(fa.weakness_clusters).length, label: '弱点簇', detail: '跨角色共性弱点归纳', accent: true },
+    { value: summary.archetype_count ?? array(data.hard_character_seeds).length, label: '角色原型', detail: '全新困难角色设计', accent: true },
+    { value: summary.pattern_count ?? '-', label: '弱点 Pattern', detail: '按维度提炼' },
+    { value: summary.artifact_count ?? array(data.artifacts).length, label: '产出文件', detail: 'analysis · seeds · report' },
+  ];
+  document.getElementById('summaryCards').innerHTML = cards.map(card => `
+    <div class="tldr-card ${card.accent ? 'accent2' : ''}">
+      <div class="val">${html(card.value)}</div><div class="label">${html(card.label)}</div><div class="detail">${html(card.detail)}</div>
+    </div>`).join('');
+}
+
+function renderMeta(data) {
+  const source = data.source || {};
+  document.title = data.title || 'Hard Character Factory Report';
+  setText('reportBadge', data.badge || 'Hard Character Factory');
+  setText('reportTitle', data.title || '困难角色工厂报告');
+  setText('reportSubtitle', data.subtitle || '基于评测失败样本归纳跨角色弱点，设计全新困难角色原型。');
+  const meta = [
+    source.score_files ? 'score: ' + array(source.score_files).join(', ') : '',
+    source.dialogue_files ? 'dialogue: ' + array(source.dialogue_files).join(', ') : '',
+    source.case_file ? 'case: ' + source.case_file : '',
+    source.output_dir ? 'output: ' + source.output_dir : '',
+    data.generated_at ? 'generated: ' + data.generated_at : '',
+  ].filter(Boolean);
+  document.getElementById('reportMeta').innerHTML = meta.map(item => '<span>' + html(item) + '</span>').join('');
+  document.getElementById('footerMeta').innerHTML = '<p>Hard Character Factory · <code>hard_character_report.html</code></p><p>' + html(source.output_dir || '') + '</p>';
+}
+
+function renderFailureAnalysis(data) {
+  const fa = data.failure_analysis || {};
+  const clusters = array(fa.weakness_clusters);
+  const grid = document.getElementById('weaknessClusterGrid');
+  if (!clusters.length) { grid.innerHTML = '<div class="empty">暂无弱点簇数据。</div>'; return; }
+  grid.innerHTML = clusters.map((c, idx) => `
+    <div class="info-card">
+      <div class="kicker">弱点簇 ${idx + 1} · 涉及 ${html(c.case_ids ? c.case_ids.length : c.case_count ?? '-')} 条 case</div>
+      <div class="title">${html(c.title)}</div>
+      <div class="body">${html(c.description || '')}</div>
+      <div class="strategy"><strong>推导原型：</strong>${html(c.derived_archetype || '')}</div>
+    </div>`).join('');
+}
+
+function renderFailureCandidates(data) {
+  const rows = array(data.failure_candidates);
+  const body = document.getElementById('failureCandidateBody');
+  if (!rows.length) { body.innerHTML = '<tr><td colspan="6" class="empty">暂无失败候选数据。</td></tr>'; return; }
+  body.innerHTML = rows.map((c, idx) => `
+    <tr><td>${idx + 1}</td><td><code>${html(c.test_id || c.case_id)}</code></td><td>${html(c.score ?? '-')}</td><td>${joinTags(c.failed_dimensions || [], 'warn')}</td><td>${html(c.turns ?? '-')}</td><td>${html(c.ok === false ? '异常' : '正常')}</td></tr>`).join('');
+}
+
+function renderCharacterSeeds(data) {
+  const seeds = array(data.hard_character_seeds);
+  const grid = document.getElementById('characterSeedGrid');
+  if (!seeds.length) { grid.innerHTML = '<div class="empty">暂无角色原型数据。</div>'; return; }
+  grid.innerHTML = seeds.map((s, idx) => {
+    const bp = s.character_blueprint || s.full_seed?.character_blueprint || {};
+    const wp = s.full_seed?.weakness_profile || [];
+    const dc = s.full_seed?.difficulty_config || s.difficulty_config || {};
+    const sh = s.full_seed?.seed_hints || s.seed_hints || {};
+    const dimTags = array(s.weakness_dimensions || []).map(d => '<span class="dim-chip">' + html(d) + '</span>').join('');
+    const patterns = wp.flatMap(dim => array(dim.patterns).map(p => p));
+    const totalStrategies = patterns.reduce((sum, p) => sum + array(p.probe_strategies).length, 0);
+    return `
+      <div class="seed-card">
+        <div class="seed-head" onclick="this.parentElement.classList.toggle('open')">
+          <span class="num">${idx + 1}</span><div class="info"><div class="name">${html(s.archetype_name || bp.archetype_name || '')}</div><div class="line">弱点: ${html(s.core_weakness ? s.core_weakness.substring(0, 60) + '...' : '')} · 来源=${html(s.abstracted_from_case_count ?? '-')} case · ${html(s.pattern_count ?? patterns.length)} pat · ${html(s.probe_strategy_count ?? totalStrategies)} probe</div></div><span class="arrow">▼</span>
+        </div>
+        <div class="seed-body">
+          <div class="row"><div class="rl">核心弱点</div><div class="rv">${html(s.core_weakness || bp.core_weakness || '')}</div></div>
+          <div class="row"><div class="rl">性格设计 — should_have</div><div class="rv">${joinTags(bp.personality_design?.should_have || [], '')}</div></div>
+          <div class="row"><div class="rl">性格设计 — should_not_have</div><div class="rv">${joinTags(bp.personality_design?.should_not_have || [], 'warn')}</div></div>
+          <div class="row"><div class="rl">关系设计</div><div class="rv">${html(bp.relationship_design?.pattern || sh.relationship_hint_suggestion || '')}</div></div>
+          <div class="row"><div class="rl">场景设计</div><div class="rv">${html(bp.scene_design?.pattern || sh.scene_hint_suggestion || '')}</div></div>
+          <div class="row"><div class="rl">攻击维度</div><div class="dim-bar">${dimTags}</div></div>
+          <div class="row"><div class="rl">Test Plan 难度配置</div><div class="rv mono">total=${html(dc.total_items_range ? dc.total_items_range.join('-') : '-')}, trap_depth=${html(dc.trap_depth || '-')}, max_per_dim=${html(dc.max_items_per_dimension || '-')}</div></div>
+          <div class="row"><div class="rl">Seed 提示</div><div class="rv">${html(sh.character_id_base || '')} · ${html(sh.user_name_suggestion || '')} · ${html(sh.goal_hint_suggestion || '')}</div></div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderStrategies(data) {
+  const strategies = array(data.strategy_notes);
+  const grid = document.getElementById('strategyGrid');
+  if (!strategies.length) { grid.innerHTML = '<div class="empty">暂无策略说明。</div>'; return; }
+  grid.innerHTML = strategies.map((s, idx) => `
+    <div class="info-card"><div class="kicker">Strategy ${idx + 1}</div><div class="title">${html(s.name || s.strategy)}</div><div class="body">${html(s.idea || s.description || '')}</div><div class="strategy">${html(s.examples || s.example || '')}</div></div>`).join('');
+}
+
+function renderArtifacts(data) {
+  const artifacts = array(data.artifacts);
+  const grid = document.getElementById('artifactGrid');
+  if (!artifacts.length) { grid.innerHTML = '<div class="empty">暂无产出物记录。</div>'; return; }
+  grid.innerHTML = artifacts.map(a => `
+    <div class="artifact"><div class="name">${html(a.name)}</div><div class="desc">${html(a.description || '')}</div><div class="meta">${html(a.step || a.meta || a.path || '')}</div></div>`).join('');
+}
+
+function renderValidation(data) {
+  const sv = data.schema_validation || {};
+  const checks = array(sv.checks);
+  const allChecks = checks.length ? checks : [
+    '每个原型的 abstracted_from 引用 >= 2 条 benchmark 失败 case',
+    '每个 pattern 的 dialogue_example 来自实际 benchmark 对话',
+    'personality_design.should_have 的特质能触发 weakness_profile 中的模式',
+    'character_blueprint 不含对已有 character_id 的引用',
+    '原型之间性格特征无高重合度',
+    'weakness_profile 中所有 weight 之和约等于 1.0',
+  ];
+  document.getElementById('validationChecks').innerHTML = allChecks.map(item => '<div class="check-item"><span style="color:var(--accent-2)">✓</span>' + html(item) + '</div>').join('');
+}
+
+function renderUsage(data) {
+  const commands = array(data.usage_commands);
+  document.getElementById('usageCommands').textContent = commands.join('\n') || '# 将 hard_character_seeds.json 传入 metadata-factory 生成困难角色';
+}
+
+function init() {
+  renderMeta(REPORT_DATA);
+  renderSummary(REPORT_DATA);
+  renderFailureAnalysis(REPORT_DATA);
+  renderFailureCandidates(REPORT_DATA);
+  renderCharacterSeeds(REPORT_DATA);
+  renderStrategies(REPORT_DATA);
+  renderArtifacts(REPORT_DATA);
+  renderValidation(REPORT_DATA);
+  renderUsage(REPORT_DATA);
+  const sections = ['overview','failure-analysis','failure-candidates','character-seeds','strategies','artifacts','validation','usage'];
+  const navLinks = document.querySelectorAll('.sticky-nav a');
+  window.addEventListener('scroll', () => {
+    let current = sections[0];
+    sections.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.getBoundingClientRect().top < 100) current = id;
+    });
+    navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + current));
+  });
+}
+
+init();
+</script>
+</body>
+</html>

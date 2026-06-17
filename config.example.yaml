@@ -1,0 +1,61 @@
+# Agentic-only example config for TRACE BENCH.
+#
+# Quickstart:
+#   cp config.example.yaml config.yaml
+#   cp .env.example .env
+#   python main.py --config config.yaml validate-config
+#   python scripts/smoke_tests.py
+#   python main.py --config config.yaml run-agentic
+
+target_model:
+  # Roleplay model under evaluation. Model name is read from TARGET_MODEL in .env.
+  # Calls are routed through LiteLLM. For OpenAI-compatible endpoints, keep
+  # litellm_provider: openai and set OPENAI_BASE_URL / OPENAI_API_KEY.
+  litellm_provider: openai
+  # Enabled by default: append a short-response instruction to the target prompt.
+  prompt_limit: true
+  params:
+    temperature: 0.8
+    max_tokens: 512
+    # Provider-specific options are passed through to LiteLLM unchanged.
+    # Qwen / vLLM example:
+    extra_body:
+      chat_template_kwargs:
+        enable_thinking: false
+    # GPT-OSS / reasoning-style providers may use their own LiteLLM params, for example:
+    # reasoning_effort: low
+
+agentic_user_model:
+  # User Agent and language-quality evaluator. Keep thinking enabled here.
+  # Provider model name comes from AGENTIC_USER_MODEL in .env.
+  litellm_provider: openai
+  params:
+    temperature: 0.6
+    max_tokens: 8192
+    # Qwen / vLLM example:
+    extra_body:
+      chat_template_kwargs:
+        enable_thinking: true
+    # GPT-OSS / reasoning-style providers may use their own LiteLLM params, for example:
+    # reasoning_effort: medium
+
+prompts:
+  # Selects bundled prompts, report labels, and user speaking-style resources.
+  language: en
+
+paths:
+  agentic_cases: data/agentic/agentic_200.jsonl
+
+# Agentic runs are unbounded by default and stop when the User Agent calls
+# finish_conversation. Uncomment this only if you run with --agentic-max-turns.
+# agentic:
+#   max_turns: 20
+concurrency:
+  # Number of Agentic cases generated in parallel for the target model.
+  agentic_multi_turn_workers: 32
+  # Number of parallel LQ evaluator calls. LQ reuses agentic_user_model.
+  lq_workers: 32
+  retry: 3
+  retry_delay: 2.0
+  timeout: 120
+  rate_limit_rpm: null

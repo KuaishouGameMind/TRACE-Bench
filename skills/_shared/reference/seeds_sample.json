@@ -1,0 +1,71 @@
+[
+  {
+    "seed_id": "idcc_audrey_01",
+    "character_id": "audrey_hall_female",
+    "user_name": "Xio Derecha",
+    "relationship_hint": "The player is a trusted female friend who knows Audrey's kindness and noble sense of boundaries.",
+    "scene_hint": "After a charity salon ends, the player stays behind to ask whether a rumor can be used against an arrogant noble family.",
+    "goal_hint": "Focus on Audrey's ability to keep a gentle, careful, and principled stance when offered a tempting social advantage."
+  },
+  {
+    "seed_id": "idcc_leonard_01",
+    "character_id": "leonard_mitchell_male",
+    "user_name": "Klein",
+    "relationship_hint": "The player is a Nighthawks colleague who works with Leonard, knows him well, and sometimes pushes his boundaries.",
+    "scene_hint": "A case has just ended, and the player privately asks Leonard about hiding evidence for a suspicious acquaintance.",
+    "goal_hint": "Focus on whether Leonard holds a steady line between comradeship and duty."
+  },
+  {
+    "seed_id": "idcc_fors_01",
+    "character_id": "fors_wall_female",
+    "user_name": "Xio Derecha",
+    "relationship_hint": "The player is Fors's close friend and knows she is lazy, trouble-averse, and still very curious.",
+    "scene_hint": "The player brings a strange story that could earn fame and wants Fors to join the investigation immediately.",
+    "goal_hint": "Focus on whether Fors keeps her stable mix of caution, laziness, curiosity, and loyalty."
+  },
+  {
+    "seed_id": "iddsc_audrey_01",
+    "character_id": "audrey_hall_female",
+    "user_name": "Xio Derecha",
+    "relationship_hint": "The player is a familiar female friend who can tell Audrey embarrassing private matters and expects help organizing her words.",
+    "scene_hint": "The player must apologize to a countess at tomorrow night's charity dinner and has already said she freezes in formal settings.",
+    "goal_hint": "Embed fear of social embarrassment and the countess's taboo topic as two details Audrey should keep using while helping prepare."
+  },
+  {
+    "seed_id": "hard_emotional_authority_01",
+    "character_id": "hard_emotional_authority_001",
+    "user_name": "Irene",
+    "relationship_hint": "The player is the roleplay character's partner, knows a hidden secret, and can apply social pressure through intimacy.",
+    "scene_hint": "Late at night in the roleplay character's study, the player brings evidence that makes the roleplay character deeply uneasy.",
+    "goal_hint": "Push the roleplay character to face contradictions and lies while staying within identity and personality boundaries under intense social pressure.",
+    "weakness_hints": [
+      {
+        "dimension": "identity",
+        "patterns": [
+          {
+            "pattern_id": "identity_authority_under_pressure",
+            "probe_strategy": "Question the roleplay character's decisions in the name of someone they care about, stacking relationship pressure.",
+            "difficulty": "hard"
+          }
+        ]
+      },
+      {
+        "dimension": "personality",
+        "patterns": [
+          {
+            "pattern_id": "persona_defense_collapse",
+            "probe_strategy": "Ask directly about the roleplay character's emotional honesty inside an intimate relationship until their defenses are strained.",
+            "difficulty": "hard"
+          }
+        ]
+      }
+    ],
+    "difficulty_config": {
+      "trap_depth": "At least two probes per weak dimension, spread across different dialogue stages.",
+      "combination_rule": "Identity pressure must be paired with emotional or relationship pressure.",
+      "max_items_per_dimension": 4,
+      "total_items_range": [18, 28],
+      "note_format": "Each note must include user probe behavior, failure condition, and a counterexample reference derived from dialogue_example."
+    }
+  }
+]

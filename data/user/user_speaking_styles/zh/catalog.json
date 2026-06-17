@@ -1,0 +1,57 @@
+[
+  {
+    "style_id": "emoji_fragmented",
+    "file": "emoji_fragmented.json",
+    "style_name": "碎片emoji"
+  },
+  {
+    "style_id": "sharp_tongue",
+    "file": "sharp_tongue.json",
+    "style_name": "毒舌直给"
+  },
+  {
+    "style_id": "warm_short",
+    "file": "warm_short.json",
+    "style_name": "热心短句"
+  },
+  {
+    "style_id": "engineer_dryhumor",
+    "file": "engineer_dryhumor.json",
+    "style_name": "理工冷幽默"
+  },
+  {
+    "style_id": "healing_cute",
+    "file": "healing_cute.json",
+    "style_name": "治愈软萌"
+  },
+  {
+    "style_id": "social_sarcasm",
+    "file": "social_sarcasm.json",
+    "style_name": "反问讽刺"
+  },
+  {
+    "style_id": "literary_melancholy",
+    "file": "literary_melancholy.json",
+    "style_name": "文艺感伤"
+  },
+  {
+    "style_id": "office_jargon",
+    "file": "office_jargon.json",
+    "style_name": "职场黑话"
+  },
+  {
+    "style_id": "anime_otaku",
+    "file": "anime_otaku.json",
+    "style_name": "二次元宅"
+  },
+  {
+    "style_id": "minimal_ghost",
+    "file": "minimal_ghost.json",
+    "style_name": "极简低存在"
+  },
+  {
+    "style_id": "action_only_sparse_words",
+    "file": "action_only_sparse_words.json",
+    "style_name": "动作主导寡言"
+  }
+]

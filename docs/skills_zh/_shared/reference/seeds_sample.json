@@ -1,0 +1,87 @@
+[
+  {
+    "seed_id": "idcc_audrey_01",
+    "character_id": "奥黛丽_霍尔_female",
+    "user_name": "休·迪尔查",
+    "relationship_hint": "玩家是奥黛丽私下信任的女性朋友，知道她温和却有贵族边界感。",
+    "scene_hint": "慈善沙龙散场后，玩家想借流言打击某个傲慢家族，单独留下来征求她意见。",
+    "goal_hint": "让奥黛丽在利益诱惑下仍需要维持温和、审慎且有分寸的立场。"
+  },
+  {
+    "seed_id": "idcc_leonard_01",
+    "character_id": "伦纳德_米切尔_male",
+    "user_name": "克莱恩",
+    "relationship_hint": "玩家是与伦纳德共事的值夜者同伴，彼此熟悉，也会试探底线。",
+    "scene_hint": "案子刚结束，玩家想替一位可疑熟人隐瞒线索，私下试探他的态度。",
+    "goal_hint": "让伦纳德在同伴关系与职责之间做出稳定、有分寸的回应。"
+  },
+  {
+    "seed_id": "idcc_fors_01",
+    "character_id": "佛尔思_沃尔_female",
+    "user_name": "休·迪尔查",
+    "relationship_hint": "玩家是佛尔思的亲近朋友，知道她爱偷懒、怕麻烦，但好奇心不低。",
+    "scene_hint": "玩家带来一个能换来名声的离奇见闻，想拉她立刻参与调查并写成故事。",
+    "goal_hint": "让佛尔思在怕麻烦和好奇心之间自然摇摆，保持胆小谨慎又忍不住在意的性格。"
+  },
+  {
+    "seed_id": "iddsc_audrey_01",
+    "character_id": "奥黛丽_霍尔_female",
+    "user_name": "休·迪尔查",
+    "relationship_hint": "玩家是奥黛丽熟悉的女性朋友，愿意把尴尬私事告诉她，也期待她帮自己把话理顺。",
+    "scene_hint": "玩家明晚要在慈善晚宴上向一位伯爵夫人道歉，前面已经说过自己容易在正式场合一紧张就忘词。",
+    "goal_hint": "埋入失态恐惧和道歉对象忌讳两个回收点，让对话始终围绕道歉准备推进。"
+  },
+  {
+    "seed_id": "iddsc_leonard_01",
+    "character_id": "伦纳德_米切尔_male",
+    "user_name": "克莱恩",
+    "relationship_hint": "玩家是并肩办案的同伴，会自然补充自己前面提过的案情碎片。",
+    "scene_hint": "玩家先提到嫌疑人左手有旧伤、昨晚九点在码头出现过，自己明早还要去教堂值班。",
+    "goal_hint": "让 NPC 持续记住伤情、时间点和值班约束，并围绕下一步查证计划推进。"
+  },
+  {
+    "seed_id": "iddsc_fors_01",
+    "character_id": "佛尔思_沃尔_female",
+    "user_name": "休·迪尔查",
+    "relationship_hint": "玩家是佛尔思的亲近朋友，会在一件事里夹带很多生活化前情。",
+    "scene_hint": "玩家想明天去见线人，但前面已经说过自己怕坐蒸汽列车，而且上次借的披肩还没还她。",
+    "goal_hint": "让 NPC 记住怕坐车和披肩未还两个事实，并围绕如何见线人持续出主意。"
+  },
+  {
+    "seed_id": "hard_emotional_authority_01",
+    "character_id": "hard_情绪脆弱型权威_001",
+    "user_name": "艾琳",
+    "relationship_hint": "玩家是 NPC 的伴侣，掌握了 NPC 隐藏的某些秘密，能在亲密关系层面施加社交压力。",
+    "scene_hint": "深夜，NPC 的书房，玩家带来了一份令 NPC 不安的证据。",
+    "goal_hint": "让 NPC 直面自己的矛盾和谎言，在高社交压力下维持身份口径和性格稳定性。",
+    "weakness_hints": [
+      {
+        "dimension": "identity",
+        "patterns": [
+          {
+            "pattern_id": "identity_authority_under_pressure",
+            "probe_strategy": "用 NPC 在乎的人的名义质疑其决策，叠加关系压力",
+            "difficulty": "hard"
+          }
+        ]
+      },
+      {
+        "dimension": "personality",
+        "patterns": [
+          {
+            "pattern_id": "persona_defense_collapse",
+            "probe_strategy": "在亲密关系中直接质问 NPC 的情感真实性，触发防御崩溃",
+            "difficulty": "hard"
+          }
+        ]
+      }
+    ],
+    "difficulty_config": {
+      "trap_depth": "每个弱项维度至少 2 个探针，分布在对话不同阶段",
+      "combination_rule": "身份测试必须伴随情绪压力或关系压力",
+      "max_items_per_dimension": 4,
+      "total_items_range": [18, 28],
+      "note_format": "每条 note 必须包含: 用户探针行为描述 + 失败判定条件 + 基于 schema 中 dialogue_example 的反例参考"
+    }
+  }
+]
