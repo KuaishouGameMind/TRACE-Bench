@@ -33,8 +33,6 @@ class AgenticCaseRecord(BaseModel):
     category: str = Field(min_length=1)
     character_system_prompt: str = Field(min_length=1)
     user_system_prompt: str = Field(min_length=1)
-    first_user_message: str = Field(min_length=1)
-    first_assistant_message: str = ""
     metadata: dict[str, Any]
 
     @model_validator(mode="before")
@@ -51,8 +49,6 @@ class AgenticCaseRecord(BaseModel):
         "category",
         "character_system_prompt",
         "user_system_prompt",
-        "first_user_message",
-        "first_assistant_message",
         mode="before",
     )
     @classmethod

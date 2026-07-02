@@ -37,6 +37,7 @@ from src.core.io import read_jsonl_records, write_jsonl_records
 from src.core.json_llm import parse_llm_json_model
 from src.core.progress import SimpleProgressTracker
 from src.core.prompt_store import get_prompt_store
+from src.core.text_tags import strip_reasoning_tags
 
 logger = logging.getLogger(__name__)
 
@@ -448,10 +449,17 @@ class _LanguageQualityVerdict(BaseModel):
 
 
 def _parse_lq_verdict(raw: str) -> Optional[dict[str, str]]:
-    """Parse and validate one ``{verdict, reason}`` object from LLM output."""
-    verdict = parse_llm_json_model(raw, _LanguageQualityVerdict)
+    """Parse and validate one ``{verdict, reason}`` object from LLM output.
+
+    Reasoning models (Qwen3/HER) sometimes leak ``<thinking>`` blocks into the
+    judge's ``content``. Strip them first so a thinking body containing a stray
+    ``"reason":`` token cannot be mistaken for the real JSON verdict.
+    """
+    cleaned, _, extracted = strip_reasoning_tags(raw)
+    candidate_raw = cleaned if extracted else raw
+    verdict = parse_llm_json_model(candidate_raw, _LanguageQualityVerdict)
     if verdict is None:
-        return _parse_lq_verdict_fallback(raw)
+        return _parse_lq_verdict_fallback(candidate_raw)
     return verdict.model_dump()
 
 

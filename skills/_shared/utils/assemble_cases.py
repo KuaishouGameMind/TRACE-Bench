@@ -74,7 +74,6 @@ def _validate_agentic_case(record: dict[str, Any]) -> list[str]:
     required_keys = [
         "id", "source", "category",
         "character_system_prompt", "user_system_prompt",
-        "first_user_message", "first_assistant_message",
         "metadata",
     ]
     for key in required_keys:
@@ -98,11 +97,7 @@ def _validate_agentic_case(record: dict[str, Any]) -> list[str]:
         else:
             errors.extend(_validate_memory_todo(plan))
 
-    fum = record.get("first_user_message", "")
-    if not (4 <= len(fum) <= 30):
-        errors.append(f"first_user_message length out of range ({len(fum)} chars)")
-
-    for field in ("character_system_prompt", "user_system_prompt", "first_user_message", "first_assistant_message"):
+    for field in ("character_system_prompt", "user_system_prompt"):
         val = record.get(field, "")
         if "{{" in val or "}}" in val:
             errors.append(f"{field} contains unreplaced template placeholders")
@@ -121,10 +116,6 @@ def _validate_agentic_case(record: dict[str, Any]) -> list[str]:
         for w in FORBIDDEN_USER_WORDS:
             if w in goal[1].lower():
                 errors.append(f"Intent / Goal contains forbidden word: {w}")
-
-    for w in FORBIDDEN_USER_WORDS:
-        if w in fum.lower():
-            errors.append(f"first_user_message contains forbidden word: {w}")
 
     return errors
 
@@ -158,10 +149,13 @@ def _validate_memory_todo(plan: list[Any]) -> list[str]:
     if banned:
         errors.append(f"{MEMORY_TODO_ID}.content appears to request multi-fact recall; banned fragments: {banned}")
 
-    note = str(item.get("note") or "")
+    verification_flow = str(item.get("verification_flow") or "")
     for token in ("Unique recall point", "Conflict check"):
-        if token not in note:
-            errors.append(f"{MEMORY_TODO_ID}.note missing {token}")
+        if token not in verification_flow:
+            errors.append(f"{MEMORY_TODO_ID}.verification_flow missing {token}")
+    note = str(item.get("note") or "")
+    if note.strip():
+        errors.append(f"{MEMORY_TODO_ID}.note must be empty in generated benchmark data")
     return errors
 
 
@@ -208,8 +202,6 @@ def assemble_case(
         "category": "roleplay",
         "character_system_prompt": character_system_prompt,
         "user_system_prompt": draft.get("user_system_prompt", ""),
-        "first_user_message": draft.get("first_user_message", ""),
-        "first_assistant_message": draft.get("first_assistant_message", ""),
         "metadata": {
             "agentic_source_files": source_files,
             "agentic_full_suite": suite_name,

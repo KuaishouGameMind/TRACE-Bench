@@ -2,6 +2,8 @@
 
 TRACE BENCH is an agentic benchmark for evaluating roleplay models. Instead of static single-turn prompts or ordinary multi-turn Judge scoring, it uses an Agentic User to actively converse with the target roleplay character, maintain a structured todo list, decide when the interaction is complete, and score whether the model completed the expected roleplay tasks.
 
+The framework now also includes built-in Agentic data evolution. You can feed one or more completed benchmark runs back into `evolve-agentic` to extract trace-grounded verification strategies, aggregate them by `case_id + todo_id`, and publish a new version of the dataset for the next benchmark round.
+
 中文文档: [docs/README_zh.md](docs/README_zh.md)
 
 ## Framework Overview
@@ -24,6 +26,7 @@ Key properties:
 - LiteLLM-first: model calls are routed through LiteLLM. OpenAI-compatible endpoints work by default, and other providers can be configured according to LiteLLM docs.
 - Stable high-throughput IO: generation, scoring, and resume paths use buffered JSONL writes, fast `orjson` JSON handling, `jsonlines` JSONL IO, and `tenacity` retry/backoff.
 - Bundled prompts: default prompts live in `src/core/bundled_prompts.py` and support `en` / `zh`.
+- Built-in data evolution: `evolve-agentic` consumes one or more completed runs and publishes a new dataset version with lineage metadata.
 
 ## Installation
 
@@ -93,6 +96,7 @@ paths:
 concurrency:
   agentic_multi_turn_workers: 32
   lq_workers: 32
+  evolution_workers: 96
   retry: 3
   retry_delay: 2.0
   timeout: 120
@@ -121,6 +125,8 @@ Then pass `--agentic-max-turns` at runtime.
 ## Quickstart
 
 Validate the configuration and run the local smoke test first:
+
+`validate-config` checks local structure and resource availability only. It does not probe model endpoints. Missing model names fail fast instead of falling back to a default.
 
 ```bash
 python main.py --config config.yaml validate-config
@@ -193,6 +199,9 @@ python main.py --config config.yaml evaluate-agentic \
 python main.py --config config.yaml evaluate-language-quality \
   --responses results/dev/target/dialogue.jsonl
 
+# If you pass --rebuild, also rebuild score / HTML / leaderboard and keep
+# --cases-file aligned with the dialogue file you are rebuilding.
+
 # Render HTML
 python main.py --config config.yaml render-agentic-html \
   --responses results/dev/target/dialogue.jsonl \
@@ -202,6 +211,18 @@ python main.py --config config.yaml render-agentic-html \
 python main.py --config config.yaml agentic-leaderboard \
   --run-dir results/dev \
   --output results/dev/leaderboard.md
+
+# Evolve benchmark data from one or more completed runs
+python main.py --config config.yaml evolve-agentic \
+  --cases-file data/agentic/agentic_200.jsonl \
+  --run-dir results/run_a \
+  --run-dir results/run_b \
+  --output-dir data/agentic_sets/free_start_200/evolved_001
+
+# Validate evolved dataset files
+python main.py --config config.yaml validate-evolved-data \
+  --cases-file data/agentic_sets/free_start_200/evolved_001/cases.jsonl \
+  --manifest data/agentic_sets/free_start_200/evolved_001/manifest.json
 ```
 
 ## Data Format
@@ -219,13 +240,13 @@ Each line is an Agentic case. Core fields include:
 - `character_id`
 - `character_system_prompt`
 - `user_system_prompt`
-- `first_assistant_message`
-- `first_user_message`
 - `metadata.prebuilt_test_plan`
 
 The default dataset uses stable anonymized ids from `case_001` to `case_200` and a unified `dimension` value of `roleplay`. Output `test_id` values are copied from input `id` and are used for resume and score alignment.
 
 `metadata.prebuilt_test_plan` is the scoring denominator. During dialogue, the Agentic User maintains `metadata.agentic_final_todos`; scoring only counts matching todo ids from the prebuilt plan.
+
+For `evaluate-language-quality --rebuild`, keep `--cases-file` aligned with the dialogue file being rebuilt. The command recomputes language-quality metadata first, then optionally rebuilds score / HTML / leaderboard from the same response file.
 
 The data format and field definitions are described in the section above.
 

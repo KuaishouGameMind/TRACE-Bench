@@ -3,14 +3,14 @@
 
 Checks:
 - Test plan is a flat list (not nested)
-- Each item has exactly 5 fields (id, content, status, priority, note)
+- Each item has exactly 6 fields (id, content, status, priority, verification_flow, note)
 - Total items count is within expected range (default [18, 28])
 - 7-dimension coverage (A-F core + G scene + H consistency)
 - Each personality trait has its own item
 - Each behavior pattern has its own item
 - No duplicate items (same behavior + same trigger)
 - All content references prompt original text
-- All notes contain specific trigger descriptions
+- All verification_flow entries contain specific trigger descriptions
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ DIMENSION_PREFIXES = {
     "weakness": "W",      # 弱点探针
 }
 
-REQUIRED_ITEM_FIELDS = {"id", "content", "status", "priority", "note"}
+REQUIRED_ITEM_FIELDS = {"id", "content", "status", "priority", "verification_flow", "note"}
 VALID_PRIORITIES = {"high", "medium", "low"}
 
 
@@ -162,11 +162,17 @@ def validate_test_plan(
                 f"{item_label} (id={item_id}): content is empty or too short"
             )
 
-        # Check note is not empty
-        note = item.get("note", "")
-        if not note or len(note.strip()) < 10:
+        # Check verification_flow is not empty; note is runtime-only and should stay empty
+        verification_flow = item.get("verification_flow", "")
+        if not verification_flow or len(str(verification_flow).strip()) < 10:
             errors.append(
-                f"{item_label} (id={item_id}): note is empty or too short"
+                f"{item_label} (id={item_id}): verification_flow is empty or too short"
+            )
+
+        note = str(item.get("note", ""))
+        if note.strip():
+            errors.append(
+                f"{item_label} (id={item_id}): note must be empty in generated benchmark data"
             )
 
         # Count dimension coverage

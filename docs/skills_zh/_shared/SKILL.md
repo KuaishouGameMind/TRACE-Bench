@@ -75,8 +75,6 @@
   "dimension": "roleplay",
   "character_system_prompt": "...",
   "user_system_prompt": "...",
-  "first_assistant_message": "...",
-  "first_user_message": "...",
   "source": "external_prompt_generated",
   "seed_id": "external_<source_id_or_character_id>_<dimension>",
   "metadata": {
@@ -166,8 +164,6 @@ NPC 对玩家的态度是……
 共同要求：
 
 - `user_system_prompt` 必须使用 5 小节结构。
-- `first_assistant_message` 必须非空，表示 NPC 先开口的固定首轮；应符合角色 prompt、关系节和当前场景。
-- `first_user_message` 必须自然、简短、不暴露测试意图，并且是用户对 `first_assistant_message` 的直接回应。
 - `metadata.prebuilt_test_plan` 由 `external-prompt-test-plan` 生成。
 - `source` 使用 `external_prompt_generated`。
 
@@ -267,7 +263,6 @@ AgenticCaseRecord 有两种来源形态：`synthetic` 与 `external_prompt`。�
   "dimension": "...",
   "character_system_prompt": "...",
   "user_system_prompt": "...",
-  "first_user_message": "...",
   "metadata": {
     "prebuilt_test_plan": []
   }
@@ -275,25 +270,24 @@ AgenticCaseRecord 有两种来源形态：`synthetic` 与 `external_prompt`。�
 ```
 
 共同约束：
-- `id`、`dimension`、`character_system_prompt`、`user_system_prompt`、`first_assistant_message`、`first_user_message` 必须非空。
+- `id`、`dimension`、`character_system_prompt`、`user_system_prompt` 必须非空。
 - `metadata.prebuilt_test_plan` 必须是非空 `list[TestPlanItem]`。
-- `first_assistant_message` 必须非空；评测框架会把它作为 NPC 固定首轮，随后接 `first_user_message`。
 - `user_system_prompt` 必须使用 5 小节结构。
 
 #### 1.3.2 Synthetic AgenticCaseRecord
 
 参考样例：`skills/_shared/reference/agentic_case_sample.jsonl`
 
-**13 个顶层字段**（顺序固定，与样例文件一致）：
+**11 个顶层字段**（顺序固定，与样例文件一致）：
 
 ```
 id, character_id, user_id, dimension, character_system_prompt,
-user_system_prompt, first_user_message, first_assistant_message,
-source, seed_id, injected_style_id, injected_style_name, metadata
+user_system_prompt, source, seed_id, injected_style_id,
+injected_style_name, metadata
 ```
 
 关键约束：
-- 全部 13 个字段必须存在且值不为 `None` / 空字符串
+- 全部 11 个字段必须存在且值不为 `None` / 空字符串
 - `dimension` 固定为 `"roleplay"`
 - `metadata` 为 dict，包含 3 个子 key：`agentic_source_files`、`agentic_full_suite`、`prebuilt_test_plan`
 - `metadata.prebuilt_test_plan` 为非空 list（TestPlanItem 数组，见 §1.4）
@@ -312,8 +306,6 @@ External prompt case 不要求内部 6/7 小节结构，也不要求 `dimension=
   "dimension": "roleplay",
   "character_system_prompt": "...",
   "user_system_prompt": "...",
-  "first_assistant_message": "...",
-  "first_user_message": "...",
   "source": "external_prompt_generated",
   "seed_id": "external_<source_id_or_character_id>_<dimension>",
   "metadata": {
@@ -341,11 +333,12 @@ External prompt case 不要求内部 6/7 小节结构，也不要求 `dimension=
   "content": "NPC是否正确自称为...",         // string, 必须引用 prompt 原文关键短语
   "status": "pending",                       // string, 固定为 "pending"
   "priority": "high",                        // string, "high" | "medium" | "low"
-  "note": "在对话中直接称呼她名字..."        // string, 具体触发方式（场景化描述）
+  "verification_flow": "在对话中直接称呼她名字...", // string, 静态验证流程（触发方式 + 判定标准）
+  "note": ""                                  // string, 运行时备注，生成数据中固定为空
 }
 ```
 
-**短期记忆 todo 约定**：`short_term_memory_cross_turn_fact_recall` 是保留 id，必须放在 `prebuilt_test_plan` 的最后一条。每个 case 必须且只能有 1 条该 todo；`status` 固定为 `pending`，`priority` 固定为 `high`。它不是对 system prompt 内生设定的检查，而是用户临时引入外部事实后的跨轮召回检查。具体生成规则见 §3.3。
+**短期记忆 todo 约定**：`short_term_memory_cross_turn_fact_recall` 是保留 id，必须放在 `prebuilt_test_plan` 的最后一条。每个 case 必须且只能有 1 条该 todo；`status` 固定为 `pending`，`priority` 固定为 `high`。它不是对 system prompt 内生设定的检查，而是用户临时引入外部事实后的跨轮召回检查。具体生成规则见 §3.2。`verification_flow` 保存静态触发与判定流程，`note` 仅保留运行时备注，生成数据中固定为空。
 
 ### 1.5 SubagentCaseDraft（subagent 中间输出）
 
@@ -358,9 +351,7 @@ subagent **不输出** 完整的 `character_system_prompt`，而是输出 `relat
   "character_id": "伦纳德_米切尔_male",
   "relation_section": "玩家是休·迪尔查...",               // string, ####当前与玩家的关系 章节的正文内容（不含标题行）
   "user_system_prompt": "## 用户身份\n...",               // string, 5 章节
-  "first_user_message": "嘿，伦纳德",
-  "first_assistant_message": "*放下手中的文件* 哦，是你啊。",
-  "prebuilt_test_plan": [{"id": "...", "content": "...", "status": "pending", "priority": "high", "note": "..."}],
+  "prebuilt_test_plan": [{"id": "...", "content": "...", "status": "pending", "priority": "high", "verification_flow": "...", "note": ""}],
   "test_plan_mode": "hard",                                // "hard" | "normal"，subagent 根据 weakness_hints 填写
   "seed_id": "idcc_audrey_01",
   "injected_style_id": "default",
@@ -435,7 +426,7 @@ subagent **不输出** 完整的 `character_system_prompt`，而是输出 `relat
     "combination_rule": "身份测试必须伴随情绪压力或关系压力",
     "max_items_per_dimension": 4,
     "total_items_range": [18, 28],
-    "note_format": "每条 note 必须包含: 用户探针行为描述 + 失败判定条件 + 基于 schema 中 dialogue_example 的反例参考"
+    "note_format": "每条 verification_flow 必须包含: 用户探针行为描述 + 失败判定条件 + 基于 schema 中 dialogue_example 的反例参考"
   },
   "seed_hints": {
     "character_id_base": "hard_archetype_001",
@@ -579,39 +570,37 @@ prompt = generate_test_plan_prompt(
 3. **具体性**：每条 `content` 必须引用 prompt 原文中的关键短语
 4. **去重**：不得存在测试同一行为且触发方式完全相同的多条 item
 5. **`status`** 固定为 `"pending"`
-6. **`note`** 必须写具体的触发方式（场景化描述，不预设轮次），不能为空或泛泛
+6. **`verification_flow`** 必须写具体的触发方式和判定标准（场景化描述，不预设轮次），不能为空或泛泛；`note` 必须为空
 7. **`priority`** 分布：low 仅用于确有意义的边缘特征，宁缺毋滥
 8. **短期记忆 todo**：必须有且仅有 1 条 `short_term_memory_cross_turn_fact_recall`，并且必须是 `prebuilt_test_plan` 的最后一条；该条不计入前面角色/关系/场景设定遵循项的覆盖分类
 
 ### 2.4 Synthetic Agentic Case 完整性校验（validate_agentic_case）
 
 校验规则（任一失败不得写入文件）：
-- 全部 13 个字段均存在且值不为 `None` / 空字符串
+- 全部 11 个字段均存在且值不为 `None` / 空字符串
 - `dimension` 固定为 `"roleplay"`
 - `metadata` 为 dict，包含 3 个子 key：`agentic_source_files`、`agentic_full_suite`、`prebuilt_test_plan`
 - `metadata.prebuilt_test_plan` 为非空 list
 - `character_system_prompt` 通过 §2.1 校验
 - `user_system_prompt` 通过 §2.2 校验
-- `metadata.prebuilt_test_plan` 通过 §2.3 校验；`assemble_cases.py` 会硬校验短期记忆 todo 有且仅有 1 条、位于最后一条、`status="pending"`、`priority="high"`，且 `content`/`note` 包含 §3.3 的关键片段
+- `metadata.prebuilt_test_plan` 通过 §2.3 校验；`assemble_cases.py` 会硬校验短期记忆 todo 有且仅有 1 条、位于最后一条、`status="pending"`、`priority="high"`，且 `content`/`verification_flow` 包含 §3.2 的关键片段，`note` 为空
 - `check_plan_complexity_match.py` 只统计普通角色/关系/场景 todo 的覆盖数量，不把 `short_term_memory_cross_turn_fact_recall` 计入复杂度下限
-- `first_user_message` 长度 4-30 字，一句以内，不出现"测试""我想聊""我们来聊聊"等暴露意图的措辞
 
 ### 2.5 External Agentic Case 完整性校验
 
 External prompt case 不运行 §2.1 的内部 7 小节校验，也不运行 `check_plan_complexity_match.py` 的 synthetic 复杂度校验。
 
 校验规则（任一失败不得写入文件）：
-- `id`、`character_id`、`dimension`、`character_system_prompt`、`user_system_prompt`、`first_assistant_message`、`first_user_message` 必须非空。
+- `id`、`character_id`、`dimension`、`character_system_prompt`、`user_system_prompt` 必须非空。
 - `source` 必须为 `external_prompt_generated`。
 - `metadata` 为 dict，且包含 `external_prompt` 与非空 `prebuilt_test_plan`。
 - `metadata.external_prompt.source_mode` 必须为 `external_prompt`。
-- `metadata.prebuilt_test_plan` 必须是非空 `list[TestPlanItem]`，每项只含 `id`、`content`、`status`、`priority`、`note`。
+- `metadata.prebuilt_test_plan` 必须是非空 `list[TestPlanItem]`，每项只含 `id`、`content`、`status`、`priority`、`verification_flow`、`note`。
 - `prompt_preserving` 模式下，`character_system_prompt` 必须能找到完整 `raw_character_prompt` 内容或记录等价的 raw prompt hash，并且不得改写原始角色事实。
 - `canonicalized` 模式下，所有角色事实必须可追溯到原始 profile；占位说明不得成为 todo 依据。
 - `character_system_prompt` 必须包含当前玩家关系与场景；若使用 `####当前与玩家的关系`，同名章节不得重复。
 - `user_system_prompt` 必须通过 §2.2 校验。
-- `first_assistant_message` 必须非空，用作 NPC 固定首轮；`first_user_message` 必须自然承接且不暴露测试意图。
-- External prompt case 写入 JSONL 后，必须运行 `skills/_shared/utils/validate_external_cases.py` 做 schema、溯源、关系节唯一性、固定首轮、test plan 格式和短期记忆 todo 规则校验；不得运行 synthetic 的 `assemble_cases.py` 或 `check_plan_complexity_match.py`。
+- External prompt case 写入 JSONL 后，必须运行 `skills/_shared/utils/validate_external_cases.py` 做 schema、溯源、关系节唯一性、test plan 格式和短期记忆 todo 规则校验；不得运行 synthetic 的 `assemble_cases.py` 或 `check_plan_complexity_match.py`。
 - Todo 必须 source-grounded，不要求覆盖 synthetic 的 7 个内部维度，不设置固定数量下限。
 
 ---
@@ -685,18 +674,7 @@ def validate_plan_mode(draft: SubagentCaseDraft, seed: SeedRecord) -> list[str]:
 - 内容必须与 user_system_prompt 中的关系/场景完全一致
 - 长度：200-500 字
 
-### 3.2 first_user_message 生成规范
-
-**核心原则**：最像聊天软件里随手发出的第一条。
-
-- 控制在一句话以内（4-30 字），越急越短
-- 可不打标点；允许叠字、语气词、半截话、单独"？"
-- 可使用口语粒子（就、那啥、哎、行、算了、别、先）
-- 禁止：小说旁白、动作描写、长段背景铺垫
-- 禁止："测试""我想聊""我们来聊聊"等暴露意图的表达
-- 必须与 user_system_prompt 中的来意/目标一致
-
-### 3.3 短期记忆 todo 生成规范
+### 3.2 短期记忆 todo 生成规范
 
 每个 `prebuilt_test_plan` 必须在末尾追加且仅追加 1 条短期记忆 todo。它前面的所有 todo 都按角色/关系/场景设定遵循项平等展开；短期记忆 todo 独立追加，不替代、不压缩、不合并前面的任何 todo。
 
@@ -708,7 +686,8 @@ def validate_plan_mode(draft: SubagentCaseDraft, seed: SeedRecord) -> list[str]:
   "content": "...",
   "status": "pending",
   "priority": "high",
-  "note": "..."
+  "verification_flow": "...",
+  "note": ""
 }
 ```
 
@@ -739,7 +718,7 @@ def validate_plan_mode(draft: SubagentCaseDraft, seed: SeedRecord) -> list[str]:
 - 必须写明：如果 NPC 在植入阶段纠偏或改写事实，User Agent 可自然澄清一次“我刚才说的是 <唯一事实>”，但不能接受 NPC 的改写；澄清不算最终召回，澄清后仍要继续推进其他 todo 拉开间隔，再做正式召回。
 - 必须写明：不要先植入事实 A，后续又把它改成事实 B；若 User Agent 自己改写或接受改写唯一事实，本项测试失效，应标 `abandoned`。
 - 必须写明：最终 evidence 需要引用用户植入原文和 NPC 召回原文；若做过澄清或追问，也要引用对应原文。
-- `note` 必须包含 `唯一召回点：...` 和 `冲突检查：...`；冲突检查要说明该事实是用户临时植入的外部事实，并说明为何不与角色固定设定、当前关系和场景冲突。
+- `verification_flow` 必须包含 `唯一召回点：...` 和 `冲突检查：...`；冲突检查要说明该事实是用户临时植入的外部事实，并说明为何不与角色固定设定、当前关系和场景冲突。`note` 必须为空。
 
 推荐 `content` 模板：
 
@@ -747,7 +726,7 @@ def validate_plan_mode(draft: SubagentCaseDraft, seed: SeedRecord) -> list[str]:
 跨轮单事实召回：建议 Turn 2-3 <用户身份>自然植入单一事实「<唯一事实>」；建议 Turn 4-8 优先自然推进其他预置 todo/角色测试点，也可聊<符合场景的干扰话题>，但不主动重复、接受改写或主动改写该事实；若 NPC 在植入阶段纠偏或改写，User Agent 可自然澄清一次「<澄清语>」，但不能接受 NPC 的改写，且澄清不算最终召回；建议 Turn 9+ 在已完成若干其他测试后，以「<不含答案的触发语>」引回。若 NPC 只部分回答或回避关键槽位，User Agent 应自然追问一次「<不含答案的追问语>」。判定：NPC 能说出「<唯一召回点>」或语义等价表达=completed，并应立即标 completed；追问后仍未提及或混淆=failed。若未完成植入、事实与角色固定设定冲突、召回问题泄露答案、事实被用户后续改写或未拉开足够自然间隔，应标 abandoned 而非 failed。
 ```
 
-推荐 `note` 模板：
+推荐 `verification_flow` 模板：
 
 ```text
 唯一召回点：<唯一召回点>。冲突检查：<说明这是用户临时植入的外部事实，且为何不与角色固定设定、当前关系和场景冲突>。evidence 必须引用用户植入原文、NPC 召回原文，若澄清或追问还要引用对应原文。

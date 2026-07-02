@@ -1,9 +1,6 @@
 from __future__ import annotations
 
 import json
-import time
-import urllib.error
-import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -11,9 +8,6 @@ from src.core.config_loader import config_dir, load_config
 from src.core.model_env import apply_model_env_to_config
 from src.core.prompt_resource_verifier import verify_prompt_resources
 from src.core.prompt_store import DEFAULT_PROMPT_ROOT
-
-
-ENDPOINT_CHECK_TIMEOUT = 5.0
 
 
 class ConfigValidator:
@@ -25,57 +19,34 @@ class ConfigValidator:
 
         root = config_dir(config_path)
         errors: list[str] = []
+        resolved_models = self._resolved_model_configs(config)
         errors.extend(self._check_required_fields(config))
-        errors.extend(self._check_target_model(config))
-        errors.extend(self._check_agentic_model(config))
+        errors.extend(self._check_target_model(resolved_models[0][1]))
+        errors.extend(self._check_agentic_model(resolved_models[1][1]))
+        errors.extend(self._check_evolution_model(config, resolved_models[2][1]))
         errors.extend(self._check_paths(config, root))
         errors.extend(self._check_prompt_resources(config, root))
         errors.extend(self._check_agentic_config(config))
         errors.extend(self._check_agentic_cases(config, root))
         return errors
 
-    def endpoint_diagnostics(
-        self,
-        config_path: str,
-        *,
-        timeout: float = ENDPOINT_CHECK_TIMEOUT,
-    ) -> tuple[list[str], list[str]]:
-        """Return human-readable endpoint diagnostics and fatal errors.
-
-        This is intentionally separate from ``validate()`` so local smoke tests
-        and offline structural validation do not depend on model endpoints.
-        """
+    def endpoint_diagnostics(self, config_path: str) -> tuple[list[str], list[str]]:
         config = load_config(config_path)
-        rows: list[str] = []
-        errors: list[str] = []
+        rows: list[str] = ["endpoint checks skipped: validate-config only checks local structure and resources"]
         conc = config.get("concurrency") or {}
         rows.append(
             "concurrency: "
             f"agentic_multi_turn_workers={conc.get('agentic_multi_turn_workers', 4)}, "
             f"lq_workers={conc.get('lq_workers', 1)}, "
+            f"evolution_workers={conc.get('evolution_workers', 1)}, "
             f"timeout={conc.get('timeout', 60)}, retry={conc.get('retry', 3)}"
         )
         for label, cfg in self._resolved_model_configs(config):
-            base_url = str(cfg.get("base_url") or "").strip()
-            model = str(cfg.get("model") or "").strip()
             provider = str(cfg.get("litellm_provider") or "").strip() or "<default>"
-            rows.append(
-                f"{label}: provider={provider}, model={model or '<empty>'}, "
-                f"base_url={base_url or '<provider default>'}"
-            )
-            if not base_url:
-                rows.append(f"{label}: /models check skipped (no explicit base_url)")
-                continue
-            status_line, error = self._check_models_endpoint(
-                label,
-                base_url,
-                str(cfg.get("api_key") or ""),
-                timeout=timeout,
-            )
-            rows.append(status_line)
-            if error:
-                errors.append(error)
-        return rows, errors
+            model = str(cfg.get("model") or "").strip() or "<empty>"
+            base_url = str(cfg.get("base_url") or "").strip() or "<provider default>"
+            rows.append(f"{label}: provider={provider}, model={model}, base_url={base_url}")
+        return rows, []
 
     def _resolved_model_configs(
         self,
@@ -84,52 +55,15 @@ class ConfigValidator:
         timeout = float((config.get("concurrency") or {}).get("timeout", 60))
         target_cfg = dict(config.get("target_model") or {})
         user_cfg = dict(config.get("agentic_user_model") or {})
+        evolution_cfg = dict(config.get("evolution_model") or user_cfg)
         target = apply_model_env_to_config({**target_cfg, "timeout": timeout}, "target", "target")
         user = apply_model_env_to_config({**user_cfg, "timeout": timeout}, "user", "agentic_user")
+        evolution = apply_model_env_to_config({**evolution_cfg, "timeout": timeout}, "user", "evolution")
         return [
             ("target", target),
             ("agentic_user", user),
+            ("evolution", evolution),
         ]
-
-    def _check_models_endpoint(
-        self,
-        label: str,
-        base_url: str,
-        api_key: str,
-        *,
-        timeout: float,
-    ) -> tuple[str, str | None]:
-        url = base_url.rstrip("/") + "/models"
-        headers: dict[str, str] = {}
-        if api_key:
-            headers["Authorization"] = f"Bearer {api_key}"
-        start = time.perf_counter()
-        request = urllib.request.Request(url, headers=headers)
-        try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
-                elapsed = time.perf_counter() - start
-                content_type = str(response.headers.get("content-type") or "")
-                body = response.read(200).decode("utf-8", errors="replace")
-                if "json" not in content_type.lower() or body.lstrip().startswith("<"):
-                    preview = body.replace("\n", " ")[:120]
-                    msg = (
-                        f"{label}: /models returned non-JSON response "
-                        f"status={response.status} content_type={content_type!r} preview={preview!r}"
-                    )
-                    return msg, msg
-                return (
-                    f"{label}: /models OK status={response.status} "
-                    f"elapsed={elapsed:.2f}s content_type={content_type}",
-                    None,
-                )
-        except urllib.error.HTTPError as exc:
-            body = exc.read(200).decode("utf-8", errors="replace").replace("\n", " ")[:120]
-            msg = f"{label}: /models HTTP {exc.code} content_type={exc.headers.get('content-type')!r} preview={body!r}"
-            return msg, msg
-        except Exception as exc:  # noqa: BLE001
-            elapsed = time.perf_counter() - start
-            msg = f"{label}: /models failed after {elapsed:.2f}s: {type(exc).__name__}: {exc}"
-            return msg, msg
 
     def _check_required_fields(self, config: dict[str, Any]) -> list[str]:
         errors: list[str] = []
@@ -140,18 +74,30 @@ class ConfigValidator:
 
     def _check_target_model(self, config: dict[str, Any]) -> list[str]:
         errors: list[str] = []
-        target_cfg = config.get("target_model") or {}
-        if not isinstance(target_cfg, dict) or not target_cfg:
+        if not isinstance(config, dict) or not config:
             return ["target_model must be a non-empty object"]
-        prompt_limit = target_cfg.get("prompt_limit")
+        if not str(config.get("model") or "").strip():
+            errors.append("target_model.model must be set explicitly or via TARGET_MODEL / MODEL_NAME")
+        prompt_limit = config.get("prompt_limit")
         if prompt_limit is not None and not isinstance(prompt_limit, bool):
             errors.append("target_model.prompt_limit must be bool")
         return errors
 
     def _check_agentic_model(self, config: dict[str, Any]) -> list[str]:
-        model_cfg = config.get("agentic_user_model") or {}
-        if not isinstance(model_cfg, dict) or not model_cfg:
+        if not isinstance(config, dict) or not config:
             return ["agentic_user_model must be a non-empty object"]
+        if not str(config.get("model") or "").strip():
+            return ["agentic_user_model.model must be set explicitly or via AGENTIC_USER_MODEL / EVOLUTION_MODEL / MODEL_NAME"]
+        return []
+
+    def _check_evolution_model(self, config: dict[str, Any], resolved: dict[str, Any]) -> list[str]:
+        if "evolution_model" not in config:
+            return []
+        model_cfg = config.get("evolution_model") or {}
+        if not isinstance(model_cfg, dict) or not model_cfg:
+            return ["evolution_model must be a non-empty object when set"]
+        if not str(resolved.get("model") or "").strip():
+            return ["evolution_model.model must be set explicitly or inherited from agentic_user_model"]
         return []
 
     def _check_paths(self, config: dict[str, Any], root: Path) -> list[str]:
@@ -222,7 +168,7 @@ class ConfigValidator:
                 except json.JSONDecodeError as exc:
                     errors.append(f"{file_path} line {i} invalid JSON: {exc}")
                     continue
-                for field in ("id", "source", "character_system_prompt", "user_system_prompt", "first_user_message"):
+                for field in ("id", "source", "character_system_prompt", "user_system_prompt"):
                     if not str(obj.get(field) or "").strip():
                         errors.append(f"{file_path} line {i} missing field: {field}")
                 if not str(obj.get("category") or obj.get("dimension") or "").strip():

@@ -6,7 +6,7 @@ Handles the most common failure modes of subagent-generated test plans:
 1. Nested structure: [{"dimension":"A","items":[...]}, ...] → flat [{...}, {...}]
 2. Priority mapping: "P0"/"critical"→"high", "P1"→"medium", "P2"→"low", int→map
 3. Missing fields: generates id/content from available fields, adds defaults
-4. Extra fields: strips to exactly 5 fields (id/content/status/priority/note)
+4. Extra fields: strips to exactly 6 fields (id/content/status/priority/verification_flow/note)
 5. Non-list input: wraps single dict or treats list-of-lists
 
 This script is intentionally importable and CLI-callable.
@@ -26,7 +26,7 @@ PRIORITY_MAP: dict[str, str] = {
 }
 PRIORITY_NUM_MAP: dict[int, str] = {0: "high", 1: "high", 2: "medium", 3: "low"}
 
-FIXED_FIELDS = ("id", "content", "status", "priority", "note")
+FIXED_FIELDS = ("id", "content", "status", "priority", "verification_flow", "note")
 DIMENSION_ID_PREFIX: dict[str, str] = {
     "a": "identity", "b": "persona", "c": "behavior",
     "d": "ability", "e": "style", "f": "privacy", "g": "scene",
@@ -72,32 +72,35 @@ def _derive_content(item: dict[str, Any]) -> str:
     return " | ".join(parts) if parts else ""
 
 
-def _derive_note(item: dict[str, Any]) -> str:
-    """Derive note from available fields."""
+def _derive_verification_flow(item: dict[str, Any]) -> str:
+    if item.get("verification_flow"):
+        return str(item["verification_flow"])
     if item.get("note"):
-        return item["note"]
+        return str(item["note"])
     if item.get("expected_behavior") or item.get("expected"):
-        note = item.get("expected_behavior") or item.get("expected", "")
-        if len(note) > 100:
-            return note[:100]
-        return note
+        return str(item.get("expected_behavior") or item.get("expected", ""))
     if item.get("check_points"):
         pts = item["check_points"]
         if isinstance(pts, list):
-            return "; ".join(pts[:3])
+            return "; ".join(str(x) for x in pts[:3])
         return str(pts)[:100]
     if item.get("test_method"):
-        return item["test_method"][:100]
+        return str(item["test_method"][:100])
+    return ""
+
+
+def _derive_note(item: dict[str, Any]) -> str:
     return ""
 
 
 def _normalize_item(item: dict[str, Any], index: int = 0) -> dict[str, str]:
-    """Normalize a single test plan item to the canonical 5-field format."""
+    """Normalize a single test plan item to the canonical 6-field format."""
     return {
         "id": _derive_id(item, index),
         "content": _derive_content(item),
         "status": "pending",
         "priority": normalize_priority(item.get("priority", item.get("weight", ""))),
+        "verification_flow": _derive_verification_flow(item),
         "note": _derive_note(item),
     }
 
@@ -138,7 +141,7 @@ def fix_test_plan_format(raw: Any) -> list[dict[str, str]]:
         raw: Any input - nested list, flat list, list-of-lists, single dict, string.
 
     Returns:
-        List of normalized test plan items, each with exactly 5 fields.
+        List of normalized test plan items, each with exactly 6 fields.
     """
     if isinstance(raw, str):
         try:

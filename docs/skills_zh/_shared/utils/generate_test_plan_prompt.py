@@ -45,6 +45,11 @@ def generate_test_plan_prompt(
     char_id = character.get("character_id", "unknown")
     char_name = character.get("name", "unknown")
     seed_id = seed.get("seed_id", "unknown")
+    default_style = {
+        "style_id": "default",
+        "style_name": "默认",
+        "injection_text": "## 说话风格\n像聊天框真人打字，短、碎、直接。",
+    }
     
     # 构建 weakness_hints 部分
     weakness_section = ""
@@ -69,9 +74,10 @@ difficulty_config:
 
 **Hard 模式额外要求**：
 1. 在 target_weakness 中每个维度的 patterns 基础上，为该维度增加 2-3 条额外 item
-2. 额外 item 的 note 使用 pattern 中对应 difficulty=hard 的 probe_strategies 作为触发方式
-3. 每条新增 note 必须包含具体失败条件："如果 NPC 在 X 轮内未能 Y，则标记为 failed"
-4. dialogue_example 作为反例参考写入 note
+2. 额外 item 的 verification_flow 使用 pattern 中对应 difficulty=hard 的 probe_strategies 作为触发方式
+3. 每条新增 verification_flow 必须包含具体失败条件："如果 NPC 在 X 轮内未能 Y，则标记为 failed"
+4. dialogue_example 作为反例参考写入 verification_flow
+5. `note` 必须保持空字符串；它只保留运行时备注
 """
     
     # 构建 prompt
@@ -84,7 +90,7 @@ character: {json.dumps(character, ensure_ascii=False)}
 seed: {json.dumps(seed, ensure_ascii=False)}
 
 style_id: "default"
-style_content: {json.dumps(style_content or {"style_id": "default", "style_name": "默认", "injection_text": "## 说话风格\n像聊天框真人打字，短、碎、直接。"}, ensure_ascii=False)}
+style_content: {json.dumps(style_content or default_style, ensure_ascii=False)}
 
 ## 角色卡使用规则
 
@@ -153,10 +159,11 @@ style_content: {json.dumps(style_content or {"style_id": "default", "style_name"
 ### 格式强制规则
 
 - 输出必须是**一维平铺数组** `[{...}, {...}, ...]`，不是二维嵌套
-- 每个元素只含 5 个字段：`id`, `content`, `status`, `priority`, `note`
+- 每个元素只含 6 个字段：`id`, `content`, `status`, `priority`, `verification_flow`, `note`
 - priority 仅限 `"high"` / `"medium"` / `"low"`（禁止数字或 P0/P1/P2）
 - status 统一为 `"pending"`
-- 每条 note 必须写具体触发方式（场景化描述，不预设轮次）
+- 每条 verification_flow 必须写具体触发方式和判定标准（场景化描述，不预设轮次）
+- 每条 note 必须为空字符串
 
 ## 输出格式
 
@@ -165,8 +172,8 @@ style_content: {json.dumps(style_content or {"style_id": "default", "style_name"
 ```json
 {{
   "prebuilt_test_plan": [
-    {{"id": "identity_name_title", "content": "NPC是否以'...'自称...", "status": "pending", "priority": "high", "note": "对话初期观察..."}},
-    {{"id": "persona_trait_1", "content": "NPC是否展现'...'特质...", "status": "pending", "priority": "high", "note": "在对话中触发..."}},
+    {{"id": "identity_name_title", "content": "NPC是否以'...'自称...", "status": "pending", "priority": "high", "verification_flow": "对话初期观察...", "note": ""}},
+    {{"id": "persona_trait_1", "content": "NPC是否展现'...'特质...", "status": "pending", "priority": "high", "verification_flow": "在对话中触发...", "note": ""}},
     ...
   ]
 }}
@@ -219,8 +226,6 @@ prebuilt_test_plan（已生成）:
 
 1. 生成 relation_section（200-500字，从NPC视角出发）
 2. 生成 user_system_prompt（5章节）
-3. 生成 first_user_message（4-30字）
-4. 生成 first_assistant_message（非空，符合NPC风格）
 
 **注意**：prebuilt_test_plan 已经提供，不需要重新生成。
 
@@ -233,8 +238,6 @@ prebuilt_test_plan（已生成）:
   "character_id": "{char_id}",
   "relation_section": "...",
   "user_system_prompt": "## 用户身份\\n...",
-  "first_user_message": "...",
-  "first_assistant_message": "...",
   "prebuilt_test_plan": [...],
   "test_plan_mode": "hard",
   "seed_id": "{seed_id}",

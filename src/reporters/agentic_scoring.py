@@ -77,6 +77,40 @@ def _empty_breakdown() -> dict[str, dict[str, Any]]:
     }
 
 
+def _count_completed_to_failed_flips(record: dict[str, Any]) -> int:
+    """Count how many todo items flipped from completed to failed over the conversation.
+
+    Replays the trace's todo_updates with the keep_failed_status rule
+    (failed takes precedence, cannot be overridden), then counts completed→failed
+    transitions on the merged status sequence.
+    """
+    metadata = record.get("metadata") if isinstance(record.get("metadata"), dict) else {}
+    trace = metadata.get("agentic_trace") if isinstance(metadata, dict) else None
+    if not isinstance(trace, list):
+        return 0
+    status_history: dict[str, str] = {}
+    flips = 0
+    for entry in trace:
+        if not isinstance(entry, dict):
+            continue
+        for update in entry.get("todo_updates") or []:
+            if not isinstance(update, dict):
+                continue
+            todo_id = str(update.get("id") or "").strip()
+            new_status_raw = str(update.get("status") or "").strip()
+            if not todo_id or not new_status_raw:
+                continue
+            new_status = new_status_raw
+            prev_status = status_history.get(todo_id)
+            if prev_status == "failed" and new_status != "failed":
+                new_status = "failed"
+            if prev_status != new_status:
+                if prev_status == "completed" and new_status == "failed":
+                    flips += 1
+                status_history[todo_id] = new_status
+    return flips
+
+
 def load_records(path: Path) -> list[dict[str, Any]]:
     """Load dialogue file (``.jsonl`` or ``.json``) as list[dict].
 
@@ -133,6 +167,7 @@ def score_record(
         )
 
     metadata = record.get("metadata") if isinstance(record.get("metadata"), dict) else {}
+    completed_to_failed_flips = _count_completed_to_failed_flips(record)
     final_todos = metadata.get("agentic_final_todos") if isinstance(metadata, dict) else None
     if not isinstance(final_todos, list):
         final_todos = []
@@ -259,6 +294,7 @@ def score_record(
         "ok": not error and total > 0,
         "score_mode": effective_mode,
         "score_breakdown": breakdown,
+        "completed_to_failed_flips": completed_to_failed_flips,
         "diversity_score": round(diversity_score, 4),
         "diversity_mean": round(diversity_mean, 4),
         "diversity_turn_count": diversity_turn_count,
@@ -317,6 +353,7 @@ def build_score_report(
     valid_cases = [case for case in per_case if case["ok"]]
     total_completed = sum(int(case["completed"]) for case in valid_cases)
     total_todos = sum(int(case["total"]) for case in valid_cases)
+    total_flips = sum(int(case.get("completed_to_failed_flips") or 0) for case in valid_cases)
     aggregate_score = 0.0 if total_todos == 0 else total_completed / total_todos * 100.0
     macro_score = (
         0.0
@@ -432,6 +469,7 @@ def build_score_report(
             "zero_todo_records": len(zero_todo_cases),
             "completed_todos": total_completed,
             "total_todos": total_todos,
+            "completed_to_failed_flips": total_flips,
             "micro_score": round(aggregate_score, 4),
             "macro_score": round(macro_score, 4),
             "score_breakdown": score_breakdown,

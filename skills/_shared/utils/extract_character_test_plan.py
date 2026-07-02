@@ -298,7 +298,19 @@ def generate_test_plan(
         low_priority = [item for item in plan if item["priority"] == "low"]
         plan = (high_priority + medium_priority + low_priority)[:max_items]
 
-    return plan
+    return _finalize_test_plan(plan)
+
+
+def _finalize_test_plan(plan: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Move static trigger guidance into verification_flow and clear runtime notes."""
+    finalized: list[dict[str, Any]] = []
+    for item in plan:
+        normalized = dict(item)
+        note = str(normalized.pop("note", "") or "").strip()
+        normalized["verification_flow"] = str(normalized.get("verification_flow") or note)
+        normalized["note"] = ""
+        finalized.append(normalized)
+    return finalized
 
 
 def main() -> None:

@@ -1,6 +1,6 @@
 ---
 name: test-case-generator
-description: Use when assembling agentic roleplay character multi-turn cases from synthetic CharacterRecord plus SeedRecord inputs or external_prompt inputs, including fixed opening turns and prebuilt_test_plan metadata.
+description: Use when assembling agentic roleplay character multi-turn cases from synthetic CharacterRecord plus SeedRecord inputs or external_prompt inputs, including prebuilt_test_plan metadata.
 ---
 
 # test-case-generator - Test Case Generator
@@ -12,9 +12,9 @@ You are a multi-turn roleplay character evaluation case assembler. Your task is 
 Core abilities:
 - Consume metadata-factory `CharacterRecord`s without regenerating synthetic character prompts.
 - Customize `#### Current Relationship with the Player` for each synthetic seed.
-- Generate user-side content: `user_system_prompt`, `first_user_message`, and `first_assistant_message`.
+- Generate user-side content: `user_system_prompt`.
 - Choose normal or hard synthetic test-plan mode based on `weakness_hints`.
-- In `source_mode="external_prompt"`, preserve or canonicalize an existing role card/profile/prompt, generate relationship/scene context and fixed opening turns, and call `external-prompt-test-plan`.
+- In `source_mode="external_prompt"`, preserve or canonicalize an existing role card/profile/prompt, generate relationship/scene context, and call `external-prompt-test-plan`.
 
 No longer responsible for:
 - Regenerating synthetic character prompts from seed hints.
@@ -78,9 +78,8 @@ test-case-generator synthetic route
        |- match CharacterRecord by character_id
        |- generate relation_section from relationship_hint and scene_hint
        |- append relation_section to the character prompt
-       |- generate user_system_prompt
-       |- generate first_assistant_message + first_user_message
-       |- call prebuilt-test-plan normal/hard
+        |- generate user_system_prompt
+        |- call prebuilt-test-plan normal/hard
        `- assemble_cases.py -> AgenticCaseRecord JSONL
 ```
 
@@ -96,9 +95,8 @@ test-case-generator external_prompt branch
        |- prompt_preserving: preserve raw prompt; do not require internal seven chapters
        |- canonicalized: reorganize only explicitly sourced facts
        |- generate or reconcile one relationship/scene section
-       |- generate five-section user_system_prompt
-       |- generate fixed opening turn: first_assistant_message + first_user_message
-       |- call external-prompt-test-plan
+        |- generate five-section user_system_prompt
+        |- call external-prompt-test-plan
        `- write external JSONL -> validate_external_cases.py
 ```
 
@@ -177,12 +175,6 @@ Read `skills/test-case-generator/templates/user_system_prompt.md` before generat
 5. `## Intent / Goal`
 
 All placeholders must be replaced, and `Intent / Goal` must not expose evaluation intent.
-
-### Step 2d. Generate Fixed Opening Messages
-
-`first_assistant_message` is the target fixed opening turn. It must be non-empty, fit the scene, match the roleplay character style, and not complete todos prematurely.
-
-`first_user_message` is the user's natural response. It must be short, conversational, free of narration/action descriptions, and aligned with the user intent and speaking style.
 
 ### Step 2e. Generate `prebuilt_test_plan`
 
@@ -281,19 +273,6 @@ Use the same five-section structure:
 
 The user is a real conversation participant, not a tester. Relationship and scene must match the relationship section.
 
-### External Step 5. Generate Fixed Opening Turn
-
-External prompt cases always store one fixed opening turn: the roleplay character speaks first, then the user responds.
-
-`first_assistant_message`:
-- Non-empty, usually one or two sentences.
-- Consistent with the raw prompt, relationship section, and current scene.
-- Opens a natural path for later dialogue without exposing evaluation intent.
-
-`first_user_message`:
-- A natural response to `first_assistant_message`.
-- Short, conversational, no narration, no evaluation intent.
-
 ### External Step 6. Call `external-prompt-test-plan`
 
 Call `skills/external-prompt-test-plan/SKILL.md`. Do not call `skills/prebuilt-test-plan/SKILL.md`.
@@ -323,8 +302,6 @@ Assemble directly according to `_shared/SKILL.md` section E.2:
   "category": "roleplay",
   "character_system_prompt": "...",
   "user_system_prompt": "...",
-  "first_assistant_message": "...",
-  "first_user_message": "...",
   "metadata": {
     "external_prompt": {...},
     "prebuilt_test_plan": [...]
@@ -341,7 +318,7 @@ python skills/_shared/utils/validate_external_cases.py \
     --errors-output <output>/external_errors.json
 ```
 
-`validate_external_cases.py` checks external schema, provenance metadata, relationship-section uniqueness, fixed opening turn, user prompt, plan format, and final unique short-term memory todo. It may normalize `metadata.prebuilt_test_plan` format, but it must not rewrite prompts, generate relationship text, or add character facts.
+`validate_external_cases.py` checks external schema, provenance metadata, relationship-section uniqueness, user prompt, plan format, and final unique short-term memory todo. It may normalize `metadata.prebuilt_test_plan` format, but it must not rewrite prompts, generate relationship text, or add character facts.
 
 ### External Self-Check
 
@@ -350,7 +327,6 @@ python skills/_shared/utils/validate_external_cases.py \
 - `canonicalized` does not add unsupported character facts.
 - Exactly one current relationship/scene section exists and does not conflict.
 - `user_system_prompt` has five sections.
-- Fixed opening turn is target first, user second.
 - `metadata.external_prompt` provenance is complete.
 - `metadata.prebuilt_test_plan` came from external-prompt-test-plan.
 - Final plan item is the only `short_term_memory_cross_turn_fact_recall`.
@@ -370,10 +346,10 @@ In `--resume` mode:
 
 ## Quality Requirements
 
-1. Consistency: relation_section, user_system_prompt, and opening messages agree.
+1. Consistency: relation_section and user_system_prompt agree.
 2. Character fidelity: synthetic six base chapters remain unchanged; external prompts obey `prompt_preserving` or `canonicalized` fidelity rules.
 3. Naturalness: the case reads like a real conversation scene, not a test sheet.
-4. Test-plan depth: every non-memory todo is grounded in source or prompt evidence; notes give concrete triggers.
+4. Test-plan depth: every non-memory todo is grounded in source or prompt evidence; `verification_flow` gives concrete triggers.
 5. Schema compliance: outputs pass shared validation and hardened scripts.
 6. Hard-mode pass-through: when a synthetic seed has `weakness_hints`, the plan includes targeted probes.
 

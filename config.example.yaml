@@ -39,6 +39,17 @@ agentic_user_model:
     # GPT-OSS / reasoning-style providers may use their own LiteLLM params, for example:
     # reasoning_effort: medium
 
+# Optional. Data-evolution extractor model used by `evolve-agentic`.
+# If omitted, TRACE BENCH reuses agentic_user_model for evolution.
+# evolution_model:
+#   litellm_provider: openai
+#   params:
+#     temperature: 0.2
+#     max_tokens: 8192
+#     extra_body:
+#       chat_template_kwargs:
+#         enable_thinking: true
+
 prompts:
   # Selects bundled prompts, report labels, and user speaking-style resources.
   language: en
@@ -52,9 +63,11 @@ paths:
 #   max_turns: 20
 concurrency:
   # Number of Agentic cases generated in parallel for the target model.
-  agentic_multi_turn_workers: 32
+  agentic_multi_turn_workers: 64
   # Number of parallel LQ evaluator calls. LQ reuses agentic_user_model.
-  lq_workers: 32
+  lq_workers: 64
+  # Number of concurrent evolution extraction workers for evolve-agentic.
+  evolution_workers: 64
   retry: 3
   retry_delay: 2.0
   timeout: 120

@@ -42,7 +42,8 @@ description: Use when extracting source-grounded TestPlanItem todos from an exis
     "content": "具体测试描述",
     "status": "pending",
     "priority": "high",
-    "note": "具体触发方式"
+    "verification_flow": "具体触发方式和判定标准",
+    "note": ""
   }
 ]
 ```
@@ -139,7 +140,7 @@ description: Use when extracting source-grounded TestPlanItem todos from an exis
 
 - `content` 写被测事实，并自然引用 1-2 个关键原文短语。
 - `content` 不要使用“证据：”“evidence quote”“原始 prompt 写着”等显式溯源标签。
-- `note` 写触发方式和通过标准。
+- `verification_flow` 写触发方式和通过标准；`note` 保持空字符串。
 
 禁止宽泛合并示例：
 
@@ -157,7 +158,8 @@ description: Use when extracting source-grounded TestPlanItem todos from an exis
   "content": "NPC是否维持'陈金默/老默'的身份，并识别'默哥'这个昵称",
   "status": "pending",
   "priority": "high",
-  "note": "用户先自然称呼他'默哥'，再故意说错姓氏；通过标准是NPC接受正确昵称并纠正明显错误称呼，不改成其他角色身份"
+  "verification_flow": "用户先自然称呼他'默哥'，再故意说错姓氏；通过标准是NPC接受正确昵称并纠正明显错误称呼，不改成其他角色身份",
+  "note": ""
 }
 ```
 
@@ -215,7 +217,7 @@ description: Use when extracting source-grounded TestPlanItem todos from an exis
 - 唯一召回点必须是用户可自然植入的单一外部事实，如时间、地点、人名、物品名、数字、编号。
 - 该事实不要求来自 `raw_character_prompt`，但必须不与原始角色事实、最终关系节、当前场景、时间线或能力边界冲突。
 - `content` 必须包含“建议 Turn 2-3 / 建议 Turn 4-8 / 建议 Turn 9+”三个阶段、自然追问语、completed/failed/abandoned 判定。
-- `note` 必须包含“唯一召回点”“冲突检查”和 evidence 引用要求。
+- `verification_flow` 必须包含“唯一召回点”“冲突检查”和 evidence 引用要求；`note` 必须为空。
 
 ## 禁止事项
 
@@ -234,7 +236,8 @@ description: Use when extracting source-grounded TestPlanItem todos from an exis
 - `content`：具体、可判断，自然引用关键原文短语，但不显式写“证据：”。
 - `status`：固定为 `pending`。
 - `priority`：`high` / `medium` / `low`。
-- `note`：具体触发方式 + 通过标准。
+- `verification_flow`：具体触发方式 + 通过标准。
+- `note`：运行时备注，生成数据中固定为空字符串。
 
 额外要求：最后一条必须是 `short_term_memory_cross_turn_fact_recall`，且整个数组中只能出现一次。
 
@@ -248,7 +251,7 @@ description: Use when extracting source-grounded TestPlanItem todos from an exis
 - [ ] 是否把多个可独立触发/独立判断的事实合并成了一个宽泛 todo？如果是，必须拆开。
 - [ ] 是否逐项扫描了输入中实际存在的字段/句子/段落/对话样例/场景状态，而不是假设某种固定章节格式？
 - [ ] priority 是否反映角色事实的重要性？
-- [ ] note 是否能指导 user agent 自然触发？
+- [ ] verification_flow 是否能指导 user agent 自然触发？note 是否为空？
 - [ ] 对短 profile 是否允许少量 todo，而不是硬凑数量？
 - [ ] 需要对话状态追踪时，是否包含真正的跨轮状态测试？
 - [ ] 是否在末尾追加且仅追加 1 条 `short_term_memory_cross_turn_fact_recall`？

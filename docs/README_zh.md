@@ -2,6 +2,8 @@
 
 TRACE BENCH 是一个面向角色扮演模型的 agentic benchmark。它不再依赖静态单轮问题或普通多轮 Judge 打分，而是让一个 Agentic User 主动和被测角色对话、维护结构化 todo、判断何时结束，并用确定性的任务完成率评估模型是否真正完成了角色扮演场景中的目标。
 
+框架还内置了 Agentic 数据自进化能力：你可以把一个或多个已经跑完的 benchmark 结果喂回 `evolve-agentic`，它会基于 trace 提取失败信号，按 `case_id + todo_id` 做两阶段聚合，生成下一版可继续评测的数据集。
+
 English documentation: [../README.md](../README.md)
 
 ## 框架概览
@@ -24,6 +26,7 @@ English documentation: [../README.md](../README.md)
 - LiteLLM-first：模型调用通过 LiteLLM，默认支持 OpenAI-compatible endpoint，也可按 LiteLLM 文档配置其他 provider。
 - 稳定高吞吐：生成、评分和续跑路径使用 buffered JSONL 写入、`orjson` 快速 JSON 处理、`jsonlines` JSONL 读写，以及 `tenacity` retry/backoff。
 - 内置 prompt：默认 prompt 位于 `src/core/bundled_prompts.py`，支持 `en` / `zh`。
+- 内置数据自进化：`evolve-agentic` 支持单个 run 和多个 run 聚合输入，输出带 lineage 的新数据集版本。
 
 ## 安装
 
@@ -93,6 +96,7 @@ paths:
 concurrency:
   agentic_multi_turn_workers: 32
   lq_workers: 32
+  evolution_workers: 96
   retry: 3
   retry_delay: 2.0
   timeout: 120
@@ -121,6 +125,8 @@ agentic:
 ## 快速开始
 
 先验证配置和本地 smoke：
+
+`validate-config` 只做本地结构与资源检查，不会探测模型端点。模型名缺失会直接报错，不再回退到默认值。
 
 ```bash
 python main.py --config config.yaml validate-config
@@ -193,6 +199,9 @@ python main.py --config config.yaml evaluate-agentic \
 python main.py --config config.yaml evaluate-language-quality \
   --responses results/dev/target/dialogue.jsonl
 
+# 如果传入 --rebuild，还会重建 score / HTML / leaderboard；此时请确保
+# --cases-file 与被重建的 dialogue 文件一致。
+
 # 渲染 HTML
 python main.py --config config.yaml render-agentic-html \
   --responses results/dev/target/dialogue.jsonl \
@@ -202,6 +211,18 @@ python main.py --config config.yaml render-agentic-html \
 python main.py --config config.yaml agentic-leaderboard \
   --run-dir results/dev \
   --output results/dev/leaderboard.md
+
+# 从一个或多个已完成 run 生成新的 benchmark 数据
+python main.py --config config.yaml evolve-agentic \
+  --cases-file data/agentic/agentic_200.jsonl \
+  --run-dir results/run_a \
+  --run-dir results/run_b \
+  --output-dir data/agentic_sets/free_start_200/evolved_001
+
+# 校验自进化后的数据文件
+python main.py --config config.yaml validate-evolved-data \
+  --cases-file data/agentic_sets/free_start_200/evolved_001/cases.jsonl \
+  --manifest data/agentic_sets/free_start_200/evolved_001/manifest.json
 ```
 
 ## 数据格式
@@ -219,11 +240,11 @@ data/agentic/agentic_200.jsonl
 - `character_id`
 - `character_system_prompt`
 - `user_system_prompt`
-- `first_assistant_message`
-- `first_user_message`
 - `metadata.prebuilt_test_plan`
 
 默认数据集的 `id` 使用稳定匿名编号：`case_001` 到 `case_200`，`dimension` 统一为 `roleplay`。生成输出中的 `test_id` 直接来自输入 `id`，用于断点续跑和评分对齐。
+
+对于 `evaluate-language-quality --rebuild`，请确保 `--cases-file` 与要重建的 dialogue 文件一致。该命令会先重算语言质量 metadata，再用同一份响应文件重建 score / HTML / leaderboard。
 
 `metadata.prebuilt_test_plan` 是评分分母。Agentic User 对话过程中维护 `metadata.agentic_final_todos`，评分时只统计 prebuilt plan 中对应 id 的完成状态。
 

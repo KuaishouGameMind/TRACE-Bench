@@ -11,6 +11,7 @@ responses/
 results/
 results_runs/
 logs/
+experiments
 *.cache.jsonl
 
 # Local workspaces

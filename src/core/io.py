@@ -80,6 +80,17 @@ class BufferedJsonlWriter:
         if flush:
             self.flush()
 
+    def append_many(self, records: list[dict[str, Any]]) -> None:
+        if not records:
+            return
+        flush = False
+        with self._lock:
+            self._buf.extend(records)
+            if len(self._buf) >= self._flush_every:
+                flush = True
+        if flush:
+            self.flush()
+
     def flush(self) -> None:
         with self._lock:
             if not self._buf:

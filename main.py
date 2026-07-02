@@ -84,6 +84,23 @@ def main() -> None:
     p_lb.add_argument("--run-dir", required=True, help="Run directory containing target/score.json")
     p_lb.add_argument("--output", required=True, help="leaderboard.md output path")
 
+    p_evolve = sub.add_parser("evolve-agentic", help="Evolve Agentic cases from completed benchmark runs")
+    p_evolve.add_argument("--cases-file", required=True, help="Parent Agentic cases JSONL")
+    p_evolve.add_argument("--output-dir", required=True, help="Output directory for evolved dataset")
+    p_evolve.add_argument("--run-dir", action="append", default=[], help="Benchmark run directory; can be repeated")
+    p_evolve.add_argument("--source-dir", default=None, help="Directory containing benchmark run subdirectories")
+    p_evolve.add_argument("--responses", action="append", default=[], help="Direct dialogue.jsonl path; can be repeated")
+    p_evolve.add_argument("--score", action="append", default=[], help="Direct score.json path; can be repeated")
+    p_evolve.add_argument("--evolution-id", default=None, help="Stable ID for this evolution run")
+    p_evolve.add_argument("--parent-dataset", default=None, help="Parent dataset label for lineage")
+    p_evolve.add_argument("--sample-cases", type=int, default=None, help="Debug: only process first N cases")
+    p_evolve.add_argument("--workers", type=int, default=None, help="Concurrent evolution extraction workers")
+    p_evolve.add_argument("--dry-run", action="store_true", help="Collect signals and write report without calling a model")
+
+    p_validate_evolved = sub.add_parser("validate-evolved-data", help="Validate evolved Agentic dataset files")
+    p_validate_evolved.add_argument("--cases-file", required=True, help="Evolved cases JSONL")
+    p_validate_evolved.add_argument("--manifest", default=None, help="Optional manifest.json")
+
     p_run = sub.add_parser("run-agentic", help="One-stop run Agentic benchmark")
     p_run.add_argument("--output-dir", default="results", help="Output root directory")
     p_run.add_argument("--run-id", default=None, help="Run directory name; defaults to UTC timestamp")
@@ -217,6 +234,32 @@ def main() -> None:
         )
         print(f"leaderboard markdown -> {md_path}")
         print(f"leaderboard json     -> {json_path}")
+        return
+
+    if args.command == "evolve-agentic":
+        result = runner.evolve_agentic(
+            cases_file=args.cases_file,
+            output_dir=args.output_dir,
+            run_dirs=getattr(args, "run_dir", None),
+            source_dir=getattr(args, "source_dir", None),
+            responses=getattr(args, "responses", None),
+            scores=getattr(args, "score", None),
+            evolution_id=getattr(args, "evolution_id", None),
+            parent_dataset=getattr(args, "parent_dataset", None),
+            dry_run=getattr(args, "dry_run", False),
+            sample_cases=getattr(args, "sample_cases", None),
+            workers=getattr(args, "workers", None),
+        )
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return
+
+    if args.command == "validate-evolved-data":
+        errors = runner.validate_evolved_data(args.cases_file, getattr(args, "manifest", None))
+        if errors:
+            for err in errors:
+                print(err, file=sys.stderr)
+            sys.exit(1)
+        print("OK")
         return
 
     if args.command == "run-agentic":

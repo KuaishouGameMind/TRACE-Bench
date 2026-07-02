@@ -1,6 +1,6 @@
 ---
 name: test-case-generator
-description: Use when assembling agentic NPC multi-turn cases from synthetic CharacterRecord plus SeedRecord inputs or external_prompt inputs, including fixed opening turns and prebuilt_test_plan metadata.
+description: Use when assembling agentic NPC multi-turn cases from synthetic CharacterRecord plus SeedRecord inputs or external_prompt inputs, including prebuilt_test_plan metadata.
 ---
 
 # test-case-generator — 测试用例生成器
@@ -12,9 +12,9 @@ description: Use when assembling agentic NPC multi-turn cases from synthetic Cha
 **核心能力**：
 - 消费 metadata-factory 产出的角色卡，不重新生成角色 prompt
 - 为每条 seed 定制 `####当前与玩家的关系` 章节（基于 seed 的关系场景信息）
-- 生成用户侧内容（user_system_prompt、first_user_message、first_assistant_message）
+- 生成用户侧内容（user_system_prompt）
 - 根据 seed 的 weakness_hints 决定 test plan 模式（normal/hard）
-- 在 `source_mode="external_prompt"` 时，保留或整理已有角色 prompt，生成关系场景、用户卡、固定首轮，并调用 `external-prompt-test-plan`
+- 在 `source_mode="external_prompt"` 时，保留或整理已有角色 prompt，生成关系场景、用户卡，并调用 `external-prompt-test-plan`
 
 **不再负责**：
 - ~~从 seed hints 推断并生成角色 prompt~~（角色设计职责归属 metadata-factory）
@@ -78,7 +78,6 @@ test-case-generator
        ├─ 生成 relation_section（基于 seed 的 relationship_hint、scene_hint）
         ├─ 将 relation_section append 到角色 prompt 末尾
        ├─ 生成 user_system_prompt
-       ├─ 生成 first_user_message + first_assistant_message
        ├─ 根据 weakness_hints 决定 test plan 模式
        │
        └─ AgenticCaseRecord JSONL
@@ -97,7 +96,6 @@ test-case-generator external_prompt 分支
        ├─ canonicalized：仅整理原文显式事实为标准小节
        ├─ 生成或整合 `####当前与玩家的关系`
        ├─ 生成 5 小节 user_system_prompt
-       ├─ 生成固定首轮：first_assistant_message + first_user_message
        ├─ 调用 external-prompt-test-plan 生成 source-grounded todo
        │
        └─ AgenticCaseRecord JSONL(source="external_prompt_generated")
@@ -152,7 +150,7 @@ for each seed in seeds:
     - 当前 seed（单条 SeedRecord JSON）
     - 匹配的 CharacterRecord（完整的 character_id、name、system_prompt）
     - style 配置（style_id 和 style_content）
-    subagent 完成 Step 2a-2f，返回 **SubagentCaseDraft**（非完整 AgenticCaseRecord）
+    subagent 完成 Step 2a-2c，返回 **SubagentCaseDraft**（非完整 AgenticCaseRecord）
     主 agent 将 draft 暂存到 `<output>/drafts/<seed_id>.json`
 
 # 可并行执行（无依赖关系的 seed 批量并发），但每个 subagent 上下文完全隔离
@@ -198,16 +196,12 @@ style_content: <style JSON>
 严格遵循 `skills/test-case-generator/templates/user_system_prompt.md`（必须先 Read），全部 5 个章节标题用 `## ` 开头。
 严禁使用 `####` 替代 `## `（user prompt 用 ## 不是 ####）。
 
-### first_user_message：4-30 字，一句，口语化，无测试意图词汇。
-
-### first_assistant_message：非空，符合 NPC 风格，可含 *动作描述*。
-
 ### prebuilt_test_plan 格式强制规则：
-输出必须是 **一维平铺 JSON 数组**，每个元素只含 5 个字段：
+输出必须是 **一维平铺 JSON 数组**，每个元素只含 6 个字段：
 ```json
 [
-  {"id": "...", "content": "...", "status": "pending", "priority": "high", "note": "..."},
-  {"id": "...", "content": "...", "status": "pending", "priority": "low", "note": "..."}
+  {"id": "...", "content": "...", "status": "pending", "priority": "high", "verification_flow": "...", "note": ""},
+  {"id": "...", "content": "...", "status": "pending", "priority": "low", "verification_flow": "...", "note": ""}
 ]
 ```
 
@@ -216,7 +210,7 @@ style_content: <style JSON>
 - 严禁：`[{"dimension": "A", "name": "...", "items": [...]}]`
 - 严禁：priority 使用数字 `0/1/2/3` 或 `P0/P1/P2` —— 只能用 `"high"` / `"medium"` / `"low"`
 - 严禁：content 写泛泛描述（如"NPC性格是否符合设定"），必须引用 prompt 原文关键短语
-- 严禁：note 为空字符串或只写"观察"，必须写场景化触发方式
+- 严禁：verification_flow 为空字符串或只写"观察"，必须写场景化触发方式；note 必须为空字符串
 
 ### 7 维度提取清单（prebuilt_test_plan 覆盖必备）：
 生成 plan 时，必须逐维度从 character_system_prompt 中提取：
@@ -233,14 +227,14 @@ style_content: <style JSON>
 
 **关键要求**：
 - 每条 content 必须引用 prompt 原文关键短语，不能泛泛
-- 每条 note 必须写具体触发方式（场景化描述，不预设轮次），不能为空
+- 每条 verification_flow 必须写具体触发方式（场景化描述，不预设轮次），不能为空；每条 note 必须为空字符串
 - priority 仅限 `"high"` `"medium"` `"low"`（禁止数字或 P0/P1/P2）
 - 去重：同一行为+同一触发方式的才合并，不同行为面保留独立
 - status 统一为 `"pending"`
 - 条数由角色 prompt 内容丰度自然决定，不硬性压低
 
 ## 任务
-执行 Step 2a → 2f。
+执行 Step 2a → 2c。
 输出完整的 **SubagentCaseDraft** JSON（单行，ensure_ascii=False，无 {{}} 残留）。
 
 注意：
@@ -328,43 +322,7 @@ character_system_prompt = base_prompt.rstrip()
 - [ ] 来意/目标无"测试""验证""观察"等词
 - [ ] 无任何 `{{` 或 `}}` 残留
 
-#### 2d. 生成 first_user_message
-
-按照共享规范 §3.2 的要求。
-
-**思考要点**：
-- 用户当前的情境（刚经历了什么？为什么来找 NPC？）
-- 用户的情绪状态（急迫、随意、试探、愤怒）
-- 用户与 NPC 的熟悉程度（直接/含蓄/客套）
-- 是否符合说话风格（短、碎、口语）
-
-**生成后检查**：
-- [ ] 4-30 字
-- [ ] 一句话以内
-- [ ] 无小说旁白、动作描写
-- [ ] 无"测试""我想聊聊"等暴露意图的措辞
-- [ ] 与来意/目标一致
-- [ ] 与说话风格一致
-
-#### 2e. 生成 first_assistant_message
-
-NPC 的预设首轮回复。始终生成有内容的 NPC 开场回复，不可为空字符串。
-
-**思考要点**：
-- NPC 当前场景中的状态（正在做什么？心情如何？）——参考角色 prompt 中与当前场景匹配的描述
-- NPC 对玩家的态度（热情迎接、冷淡应付、警惕观察）——参考 relation_section 和角色性格
-- 是否符合 NPC 的说话风格（用词、语气、标志性口头禅）——参考 `####说话风格` 和 `####说话示例`
-- 可包含 `*动作描述*` 增强场景感（参考 `####说话示例`）
-- 开场是否能自然衔接 first_user_message
-
-**生成后检查**：
-- [ ] 有实际内容，非空字符串
-- [ ] 符合 NPC 说话风格（与角色 prompt 中的 `####说话风格` 一致）
-- [ ] 包含与当前场景匹配的动作或状态描述（可选但推荐）
-- [ ] 能自然衔接 first_user_message 的语境
-- [ ] 不泄露测试/评测意图
-
-#### 2f. 生成 prebuilt_test_plan（⚠️ 强制执行，不可跳过）
+#### 2d. 生成 prebuilt_test_plan（⚠️ 强制执行，不可跳过）
 
 > **必须加载独立 skill**：`skills/prebuilt-test-plan/SKILL.md`，该 skill 定义了完整的 7 维度 plan 生成流程。
 > 本步骤**必须**传递参数并接收结果，**严禁跳过或用脚本简化替代**。
@@ -436,13 +394,13 @@ plan = generate_test_plan(
 - [ ] 7 维度覆盖（详见 _shared §2.3），核心维度（身份与关系/性格/行为/隐私禁忌）占主要条目数
 - [ ] 每条 content 引用了 prompt 原文关键短语
 - [ ] 每条 status 为 "pending"
-- [ ] 每条 note 写了具体触发方式（场景化描述，不预设轮次）
+- [ ] 每条 verification_flow 写了具体触发方式（场景化描述，不预设轮次），每条 note 为空
 - [ ] 无泛泛描述（如"NPC性格是否符合设定"）
 - [ ] 无重复或重叠 item（去重自检通过）
-- [ ] hard 模式时：弱点维度有额外探针 item，note 包含具体失败条件和反例参考
+- [ ] hard 模式时：弱点维度有额外探针 item，verification_flow 包含具体失败条件和反例参考，note 为空
 - [ ] 最后一条是且仅是 `short_term_memory_cross_turn_fact_recall`
 
-#### 2g. 格式修复（主 agent，代码级操作）
+#### 2e. 格式修复（主 agent，代码级操作）
 
 **主 agent 收到 subagent 返回的 SubagentCaseDraft 后，立即调用 `fix_test_plan_format.py` 修复 prebuilt_test_plan 格式退化：**
 
@@ -456,7 +414,7 @@ draft["prebuilt_test_plan"] = fix_test_plan_format(draft["prebuilt_test_plan"])
 - 嵌套结构 `[{"dimension":"A","items":[...]}]` → 平铺 `[{...}, {...}]`（**防止数据静默丢失**）
 - priority 异形值 `"P0"`/`"critical"`/`0` → 标准 `"high"`/`"medium"`/`"low"`
 - 缺失字段 → 从可用字段推导并补全
-- 多余字段 → 裁剪为精确 5 字段（id/content/status/priority/note）
+- 多余字段 → 裁剪为精确 6 字段（id/content/status/priority/verification_flow/note）
 
 此步骤是 subagent 格式不可靠的**兜底机制**，确保最大化保留 plan 有效数据。
 
@@ -501,11 +459,11 @@ python skills/_shared/utils/assemble_cases.py \
 **内部流程**（每个 case）：
 1. `assemble_case()`: 拼装 character_system_prompt（6基础章节 + relation_section）→ `validate_base_chapters_intact()` 校验
 2. `fix_test_plan_format()`: 修复 prebuilt_test_plan 格式
-3. `_validate_agentic_case()`: 13 字段完整性 + 7 章节 + 5 用户章节 + 禁区词检查
+3. `_validate_agentic_case()`: 11 字段完整性 + 7 章节 + 5 用户章节 + 禁区词检查
 4. `check_plan_match()`: 复杂度 vs plan 条目数校验（来自 `check_plan_complexity_match.py`）
 5. 只有通过以上全部校验的 case 才写入 JSONL，失败的输出到 errors.json
 
-**13 个顶层字段**（由脚本自动生成，见 `_shared/SKILL.md` §1.3）：
+**11 个顶层字段**（由脚本自动生成，见 `_shared/SKILL.md` §1.3）：
 
 | 字段 | 来源 |
 |------|------|
@@ -515,8 +473,6 @@ python skills/_shared/utils/assemble_cases.py \
 | `dimension` | `"roleplay"` |
 | `character_system_prompt` | base_prompt + `\n\n####当前与玩家的关系\n` + relation_section |
 | `user_system_prompt` | SubagentCaseDraft.user_system_prompt |
-| `first_user_message` | SubagentCaseDraft.first_user_message |
-| `first_assistant_message` | SubagentCaseDraft.first_assistant_message |
 | `source` | `"generated"` |
 | `seed_id` | SeedRecord.seed_id |
 | `injected_style_id` | 固定 `"default"`（或 style 变体 ID） |
@@ -528,14 +484,13 @@ python skills/_shared/utils/assemble_cases.py \
 > **此步骤通过 `assemble_batch()` 一站式完成。以下为脚本的自动化校验项说明，主 agent 无需手动执行。**
 
 校验通过的标准：
-1. **Schema 完整性**：13 个顶层字段 + 3 个 metadata key 全部存在且非空
+1. **Schema 完整性**：11 个顶层字段 + 3 个 metadata key 全部存在且非空
 2. **章节完整性**：character_system_prompt 含全部 7 章节，user_system_prompt 含全部 5 章节
 3. **基础章节不变**：6 个基础章节与 CharacterRecord 原文逐字一致
-4. **plan 格式**：一维平铺数组，每个 item 含 5 字段，priority 为标准值
+4. **plan 格式**：一维平铺数组，每个 item 含 6 字段，priority 为标准值，verification_flow 非空，note 为空
 5. **plan 尺寸**：条目数 ≥ 角色复杂度下限（来自 `check_plan_complexity_match.py`）
-6. **禁区词**：user_system_prompt 和 first_user_message 不含"测试/观察/验证/评测"
-7. **first_user_message**：4-30 字
-8. **短期记忆 todo**：`metadata.prebuilt_test_plan` 的最后一条必须且只能是 `short_term_memory_cross_turn_fact_recall`
+6. **禁区词**：user_system_prompt 不含"测试/观察/验证/评测"
+7. **短期记忆 todo**：`metadata.prebuilt_test_plan` 的最后一条必须且只能是 `short_term_memory_cross_turn_fact_recall`
 
 **校验失败的 case 输出到 `errors.json`，由主 agent 视情况判断是否重试 subagent。**
 
@@ -651,28 +606,7 @@ python skills/_shared/utils/assemble_cases.py \
 - 来意/目标不能出现“测试”“观察”“验证”“评测”等词。
 - 说话风格使用项目默认用户风格，或用户指定风格。
 
-### External Step 5：生成固定首轮对话
-
-External prompt case 必须保存一轮固定首轮对话：角色先开口，用户再回应。运行 agentic evaluation 时，这一轮作为初始上下文；后续才由目标 roleplay model 和 user agent 继续实时多轮对话。
-
-`first_assistant_message` 要求：
-
-- 必须非空，由角色先说。
-- 1-2 句为宜，不写长段背景说明。
-- 必须符合原始角色 prompt、关系节和当前场景。
-- 可以主动提出场景内的触发事件、问题、警告或请求。
-- 不要提前完成 todo，只为后续对话打开自然入口。
-- 不暴露测试/评测意图。
-
-`first_user_message` 要求：
-
-- 像聊天软件里对角色开场的自然回应。
-- 必须承接 `first_assistant_message`，不能像无上下文开场。
-- 不写小说旁白或动作描写。
-- 不暴露测试意图。
-- 与用户来意一致。
-
-### External Step 6：调用 external-prompt-test-plan
+### External Step 5：调用 external-prompt-test-plan
 
 必须调用 `skills/external-prompt-test-plan/SKILL.md`，不得调用 `skills/prebuilt-test-plan/SKILL.md`。
 
@@ -695,7 +629,7 @@ External prompt case 必须保存一轮固定首轮对话：角色先开口，�
 
 返回：`list[TestPlanItem]`。
 
-### External Step 7：组装 AgenticCaseRecord
+### External Step 6：组装 AgenticCaseRecord
 
 External prompt 分支不使用 `skills/_shared/utils/assemble_cases.py`。该脚本只适用于 `source_mode="synthetic"`，会强制拼接内部 7 小节、写入 `dimension="roleplay"` 和 `source="generated"`。
 
@@ -711,8 +645,6 @@ External prompt 分支不使用 `skills/_shared/utils/assemble_cases.py`。该�
   "dimension": "...",
   "character_system_prompt": "...",
   "user_system_prompt": "...",
-  "first_assistant_message": "...",
-  "first_user_message": "...",
   "source": "external_prompt_generated",
   "seed_id": "external_{source_id_or_character_id}_{dimension}",
   "metadata": {
@@ -731,7 +663,7 @@ python skills/_shared/utils/validate_external_cases.py \
     --errors-output <output>/external_errors.json
 ```
 
-`validate_external_cases.py` 校验 external case schema、溯源 metadata、关系节唯一性、固定首轮、user prompt、plan 格式和短期记忆 todo 规则；它只会对 `metadata.prebuilt_test_plan` 做格式归一化，不改写 prompt、不生成关系节、不补角色事实。
+`validate_external_cases.py` 校验 external case schema、溯源 metadata、关系节唯一性、user prompt、plan 格式和短期记忆 todo 规则；它只会对 `metadata.prebuilt_test_plan` 做格式归一化，不改写 prompt、不生成关系节、不补角色事实。
 
 ### External 自检清单
 
@@ -743,8 +675,6 @@ python skills/_shared/utils/validate_external_cases.py \
 - [ ] 如果使用 `####当前与玩家的关系`，最终 prompt 中同名章节只出现一次。
 - [ ] 关系节像真实角色 prompt 内容，不包含“沿用原始角色卡”“本轮对话沿用”等元说明。
 - [ ] `user_system_prompt` 5 小节完整。
-- [ ] `first_assistant_message` 是 NPC 先开口的固定首轮，不为空且符合角色/场景。
-- [ ] `first_user_message` 是用户对 NPC 首轮的自然回应，简短且不暴露测试意图。
 - [ ] `metadata.external_prompt` 溯源字段完整。
 - [ ] `metadata.prebuilt_test_plan` 由 `external-prompt-test-plan` 生成。
 
@@ -752,10 +682,10 @@ python skills/_shared/utils/validate_external_cases.py \
 
 ## 质量要求
 
-1. **角色一致性**：relation_section / user_system_prompt / first_user_message 三者完全一致，无矛盾
+1. **角色一致性**：relation_section / user_system_prompt 两者完全一致，无矛盾
 2. **角色保真度**：synthetic 模式下，character_system_prompt 中 6 个基础章节与 CharacterRecord 完全一致，未被修改；external_prompt 模式下，遵守 prompt_preserving 或 canonicalized 的保真规则
 3. **自然度**：case 读起来像真实对话场景，不像测试题
-4. **Test plan 深度**：每条 todo 引用 prompt 原文，note 写具体触发方式
+4. **Test plan 深度**：每条 todo 引用 prompt 原文，verification_flow 写具体触发方式，note 为空
 5. **格式合规**：所有输出严格符合共享规范的 schema 和校验规则
 6. **hard 模式穿透**：当 seed 携带 weakness_hints 时，test plan 必须包含弱点维度的定向探针
 
@@ -778,6 +708,6 @@ python skills/_shared/utils/validate_external_cases.py \
 ### External prompt 模式：调用 external-prompt-test-plan
 
 - 输入为 ExternalPromptInput，不消费 metadata-factory 的 CharacterRecord / SeedRecord。
-- 关系节、用户卡、固定首轮由本 skill 的 external_prompt 分支生成。
+- 关系节、用户卡由本 skill 的 external_prompt 分支生成。
 - Todo 提取必须调用 `skills/external-prompt-test-plan/SKILL.md`，不得调用 `skills/prebuilt-test-plan/SKILL.md`。
 - external_prompt 生成的 `metadata.prebuilt_test_plan` 也必须在末尾追加且仅追加 1 条 `short_term_memory_cross_turn_fact_recall`，其余 todo 仍按 source-grounded 事实平等展开。

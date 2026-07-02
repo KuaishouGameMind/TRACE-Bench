@@ -387,7 +387,19 @@ def generate_test_plan(
         plan = high_priority + medium_priority + low_priority
         plan = plan[:max_items]
     
-    return plan
+    return _finalize_test_plan(plan)
+
+
+def _finalize_test_plan(plan: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """将静态触发说明迁移到 verification_flow，并清空运行时 note。"""
+    finalized: list[dict[str, Any]] = []
+    for item in plan:
+        normalized = dict(item)
+        note = str(normalized.pop("note", "") or "").strip()
+        normalized["verification_flow"] = str(normalized.get("verification_flow") or note)
+        normalized["note"] = ""
+        finalized.append(normalized)
+    return finalized
 
 
 # ─── CLI ─────────────────────────────────────────────────────────────────────

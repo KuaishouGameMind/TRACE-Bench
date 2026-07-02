@@ -37,8 +37,6 @@ class TestCase:
     user_id: Optional[str] = None
     character_system_prompt: Optional[str] = None
     user_system_prompt: Optional[str] = None
-    first_assistant_message: Optional[str] = None
-    first_user_message: Optional[str] = None
     #: If set, multi-turn generation uses these user utterances in order without calling the user model; length must be >= runtime max_turns.
     preset_user_turns: Optional[list[str]] = None
     metadata: dict[str, Any] = field(default_factory=dict)

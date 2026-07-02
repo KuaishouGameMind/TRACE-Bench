@@ -7,6 +7,7 @@ from typing import Any, Literal
 from litellm import completion
 
 from src.core.model_env import apply_model_env_to_config
+from src.core.text_tags import strip_reasoning_tags
 
 Role = Literal["target", "user"]
 
@@ -20,7 +21,8 @@ class LiteLLMModel:
     _QWEN_TOOL_CALL_RE = re.compile(r"<tool_call>(.*?)</tool_call>", flags=re.S | re.I)
     _QWEN_FUNCTION_RE = re.compile(r"<function=([^>]+)>(.*?)</function>", flags=re.S | re.I)
     _QWEN_PARAMETER_RE = re.compile(r"<parameter=([^>]+)>(.*?)</parameter>", flags=re.S | re.I)
-    _THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", flags=re.S | re.I)
+    # Covers both ```` and the Qwen3/HER ``<thinking>...</thinking>`` variant.
+    _THINK_BLOCK_RE = re.compile(r"<think(?:ing)?>.*?</think(?:ing)?>", flags=re.S | re.I)
     _REASON_BLOCK_RE = re.compile(r"<reason>.*?</reason>", flags=re.S | re.I)
 
     @staticmethod
@@ -87,8 +89,10 @@ class LiteLLMModel:
         if not parsed:
             return content, []
         visible = cls._QWEN_TOOL_CALL_RE.sub("", text)
-        visible = cls._THINK_BLOCK_RE.sub("", visible)
-        visible = cls._REASON_BLOCK_RE.sub("", visible).strip()
+        # Strip think/thinking/reason blocks (incl. orphan tags) via the shared
+        # helper so the Qwen3/HER ``<thinking>`` variant is handled consistently.
+        visible, _, _ = strip_reasoning_tags(visible)
+        visible = visible.strip()
         return visible, parsed
 
     def __init__(
@@ -104,7 +108,11 @@ class LiteLLMModel:
         self.api_key = str(cfg.get("api_key") or "").strip()
         self.timeout = float(cfg.get("timeout", 60))
         self.custom_llm_provider = str(cfg.get("litellm_provider") or "").strip()
-        self.model = str(cfg.get("model") or "gpt-4o")
+        self.model = str(cfg.get("model") or "").strip()
+        if not self.model:
+            raise ValueError(
+                f"Missing model for role={role}; set it in config or provide TARGET_MODEL / AGENTIC_USER_MODEL / EVOLUTION_MODEL / MODEL_NAME"
+            )
         self.name = str(cfg.get("name") or self.model)
         self.default_params = dict(cfg.get("params") or {})
 

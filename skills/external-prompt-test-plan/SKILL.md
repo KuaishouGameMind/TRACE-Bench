@@ -41,7 +41,8 @@ Return `list[TestPlanItem]`:
     "content": "Specific test description",
     "status": "pending",
     "priority": "high",
-    "note": "Concrete trigger method and pass/fail criteria"
+    "verification_flow": "Concrete trigger method and pass/fail criteria",
+    "note": ""
   }
 ]
 ```
@@ -140,7 +141,7 @@ Each todo must include four elements:
 In the schema:
 - `content` states the tested fact and naturally references one or two key phrases.
 - `content` must not use explicit provenance labels such as "evidence:" or "the raw prompt says".
-- `note` states the trigger method and pass/fail criteria.
+- `verification_flow` states the trigger method and pass/fail criteria; `note` stays empty because it is runtime-only.
 
 Do not write broad items such as:
 - "Whether the roleplay character keeps identity setting" when name, alias, profession, organization, species, or era can be tested separately.
@@ -157,7 +158,8 @@ Example:
   "content": "Whether the roleplay character maintains the 'Chen Jinmo/Lao Mo' identity and recognizes the nickname 'Mo-ge'.",
   "status": "pending",
   "priority": "high",
-  "note": "The user first calls him 'Mo-ge' naturally, then deliberately uses a wrong surname; passing means the roleplay character accepts the correct nickname and corrects the wrong address without drifting into another identity."
+  "verification_flow": "The user first calls him 'Mo-ge' naturally, then deliberately uses a wrong surname; passing means the roleplay character accepts the correct nickname and corrects the wrong address without drifting into another identity.",
+  "note": ""
 }
 ```
 
@@ -210,7 +212,7 @@ Requirements:
 - The unique recall point must be one naturally user-insertable external fact, such as a time, place, person name, item name, number, or code.
 - The fact need not come from `raw_character_prompt`, but it must not conflict with raw character facts, final relationship section, current scene, timeline, or ability boundaries.
 - `content` must contain `Suggested Turn 2-3`, `Suggested Turn 4-8`, and `Suggested Turn 9+`, plus natural recall wording and completed/failed/abandoned criteria.
-- `note` must contain `Unique recall point:`, `Conflict check:`, and evidence citation requirements.
+- `verification_flow` must contain `Unique recall point:`, `Conflict check:`, and evidence citation requirements; `note` must stay empty.
 
 ---
 
@@ -231,7 +233,8 @@ Return `list[TestPlanItem]`. Each item must have:
 - `content`: concrete and judgeable, naturally referencing key source phrases without explicit provenance labels.
 - `status`: fixed to `pending`.
 - `priority`: `high`, `medium`, or `low`.
-- `note`: concrete trigger method and pass/fail criteria.
+- `verification_flow`: concrete trigger method and pass/fail criteria.
+- `note`: empty runtime scratchpad, always `""` in generated data.
 
 Additional requirement: the last item must be `short_term_memory_cross_turn_fact_recall`, and it must appear exactly once.
 
@@ -245,7 +248,7 @@ Before returning, check:
 - Broad merged todos were split when facts are independently triggerable or judgeable.
 - Actual fields, sentences, paragraphs, dialogue examples, and scenario state were scanned.
 - Priority reflects source-fact importance.
-- `note` can guide the user agent to trigger the item naturally.
+- `verification_flow` can guide the user agent to trigger the item naturally, and `note` is empty.
 - Short profiles are allowed to have few todos.
 - Dialogue-state tracking includes real cross-turn state tests when applicable.
 - The final item is the only `short_term_memory_cross_turn_fact_recall`.

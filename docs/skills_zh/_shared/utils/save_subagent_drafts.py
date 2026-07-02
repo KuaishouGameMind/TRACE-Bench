@@ -210,7 +210,7 @@ def validate_draft(draft: dict[str, Any]) -> list[str]:
                 if not isinstance(item, dict):
                     errors.append(f"prebuilt_test_plan[{i}] must be a dict")
                 else:
-                    required_item_fields = ["id", "content", "status", "priority", "note"]
+                    required_item_fields = ["id", "content", "status", "priority", "verification_flow", "note"]
                     for field in required_item_fields:
                         if field not in item:
                             errors.append(f"prebuilt_test_plan[{i}] missing field: {field}")

@@ -56,11 +56,9 @@ def load_agentic_cases_jsonl(
 
         character_system_prompt = str(item.get("character_system_prompt") or "")
         user_system_prompt = str(item.get("user_system_prompt") or "")
-        first_assistant_message = str(item.get("first_assistant_message") or "").strip()
-        first_user_message = str(item.get("first_user_message") or "").strip()
-        if not character_system_prompt or not user_system_prompt or not first_user_message:
+        if not character_system_prompt or not user_system_prompt:
             raise ValueError(
-                f"{cases_path}: line {line_no} missing character_system_prompt/user_system_prompt/first_user_message"
+                f"{cases_path}: line {line_no} missing character_system_prompt/user_system_prompt"
             )
 
         preset_raw = item.get("preset_user_turns")
@@ -111,17 +109,12 @@ def load_agentic_cases_jsonl(
             if key in item:
                 metadata[key] = item[key]
 
-        seed_messages: list[dict[str, str]] = []
-        if first_assistant_message:
-            seed_messages.append({"role": "assistant", "content": first_assistant_message})
-        seed_messages.append({"role": "user", "content": first_user_message})
-
         result.append(
             TestCase(
                 id=test_id,
                 character_id=character.id,
                 character=character,
-                messages=seed_messages,
+                messages=[],
                 category=category,
                 source=source,
                 tags=tags_list,
@@ -132,8 +125,6 @@ def load_agentic_cases_jsonl(
                 user_id=None,
                 character_system_prompt=character_system_prompt,
                 user_system_prompt=user_system_prompt,
-                first_assistant_message=first_assistant_message or None,
-                first_user_message=first_user_message,
                 preset_user_turns=preset_turns,
                 metadata=metadata,
             )

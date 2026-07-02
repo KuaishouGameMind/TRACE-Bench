@@ -2,6 +2,8 @@
 
 五条 Coding Agent Skill，支持接入已有角色卡 / public benchmark profile / company system prompt，并利用 Agent 自身的 ReAct 推理能力实现灵活、高质量的数据生产。
 
+当前口径：`verification_flow` 是静态验证说明，`note` 只保留运行时备注；test-case-generator 只负责按输入 seed / prompt 组装 case，不再有固定首轮开场白。
+
 ## 目录
 
 ```
@@ -140,13 +142,13 @@ run-agentic（框架评测）
 test-case-generator external_prompt 分支
     │ prompt_preserving 默认保留原始 prompt
     │ 生成 / 整合 relation_section
-    │ 生成 user_system_prompt + 固定首轮
+    │ 生成 user_system_prompt + relation_section
     ▼
 external-prompt-test-plan
     │ source-grounded todo + 末尾固定 1 条 short_term_memory_cross_turn_fact_recall
     ▼
 validate_external_cases.py
-    │ external schema + 固定首轮 + 溯源校验
+    │ external schema + relation_section + 溯源校验
     ▼
 AgenticCaseRecord(source="external_prompt_generated")
 ```
@@ -170,7 +172,7 @@ AgenticCaseRecord(source="external_prompt_generated")
 | `user_system_prompt` | 是 | 5 章节用户卡 |
 | `mode` | 否 | `"normal"`（默认） |
 
-返回：平铺的 `list[TestPlanItem]`，每个 item 含 5 个字段：`id`、`content`、`status`、`priority`、`note`。最后一条必须是且仅是 `short_term_memory_cross_turn_fact_recall`；最终组装时 `assemble_cases.py` 会校验其位置、唯一性、`pending/high` 字段和短期记忆 `content`/`note` 关键片段。
+返回：平铺的 `list[TestPlanItem]`，每个 item 含 6 个字段：`id`、`content`、`status`、`priority`、`verification_flow`、`note`。`verification_flow` 保存静态触发与判定流程，`note` 在生成数据中必须为空。最后一条必须是且仅是 `short_term_memory_cross_turn_fact_recall`；最终组装时 `assemble_cases.py` 会校验其位置、唯一性、`pending/high` 字段和短期记忆 `content`/`verification_flow` 关键片段。
 
 #### run-agentic → hard-character-factory
 

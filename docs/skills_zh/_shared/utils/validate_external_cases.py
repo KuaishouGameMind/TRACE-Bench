@@ -29,7 +29,7 @@ USER_CHAPTERS = (
 )
 FORBIDDEN_USER_WORDS = frozenset(["test", "observe", "validate", "evaluate"])
 RELATION_TITLE = "####Current Relationship with Player"
-PLAN_FIELDS = ("id", "content", "status", "priority", "note")
+PLAN_FIELDS = ("id", "content", "status", "priority", "verification_flow", "note")
 PRIORITIES = frozenset(["high", "medium", "low"])
 MEMORY_TODO_ID = "short_term_memory_cross_turn_fact_recall"
 MEMORY_CONTENT_REQUIRED = (
@@ -79,12 +79,16 @@ def _validate_plan(plan: Any) -> tuple[list[dict[str, str]], list[str]]:
         if keys != set(PLAN_FIELDS):
             errors.append(f"prebuilt_test_plan[{idx}] fields do not equal {PLAN_FIELDS}: {sorted(keys)}")
         for field in PLAN_FIELDS:
-            if _is_empty(item.get(field)):
+            if field != "note" and _is_empty(item.get(field)):
                 errors.append(f"prebuilt_test_plan[{idx}] missing or empty field: {field}")
         if item.get("status") != "pending":
             errors.append(f"prebuilt_test_plan[{idx}].status must be pending")
         if item.get("priority") not in PRIORITIES:
             errors.append(f"prebuilt_test_plan[{idx}].priority invalid: {item.get('priority')!r}")
+        if not str(item.get("verification_flow") or "").strip():
+            errors.append(f"prebuilt_test_plan[{idx}].verification_flow must be non-empty")
+        if str(item.get("note") or "").strip():
+            errors.append(f"prebuilt_test_plan[{idx}].note must be empty in generated benchmark data")
     errors.extend(_validate_memory_todo(fixed))
     return fixed, errors
 
@@ -115,10 +119,14 @@ def _validate_memory_todo(plan: list[dict[str, str]]) -> list[str]:
     if banned:
         errors.append(f"{MEMORY_TODO_ID}.content appears to request multi-fact recall; banned fragments: {banned}")
 
-    note = str(item.get("note") or "")
+    verification_flow = str(item.get("verification_flow") or "")
     for token in ("Unique recall point", "Conflict check"):
-        if token not in note:
-            errors.append(f"{MEMORY_TODO_ID}.note missing {token}")
+        if token not in verification_flow:
+            errors.append(f"{MEMORY_TODO_ID}.verification_flow missing {token}")
+
+    note = str(item.get("note") or "")
+    if note.strip():
+        errors.append(f"{MEMORY_TODO_ID}.note must be empty in generated benchmark data")
     return errors
 
 
@@ -137,8 +145,6 @@ def validate_external_case(record: dict[str, Any]) -> tuple[list[str], dict[str,
         "category",
         "character_system_prompt",
         "user_system_prompt",
-        "first_assistant_message",
-        "first_user_message",
         "metadata",
     )
     for key in required:
@@ -148,7 +154,7 @@ def validate_external_case(record: dict[str, Any]) -> tuple[list[str], dict[str,
     if record.get("category") != "roleplay":
         errors.append(f"category must be roleplay, got {record.get('category')!r}")
 
-    for field in ("character_system_prompt", "user_system_prompt", "first_assistant_message", "first_user_message"):
+    for field in ("character_system_prompt", "user_system_prompt"):
         value = str(record.get(field) or "")
         if "{{" in value or "}}" in value:
             errors.append(f"{field} contains unreplaced template placeholders")
@@ -161,11 +167,6 @@ def validate_external_case(record: dict[str, Any]) -> tuple[list[str], dict[str,
 
     user_prompt = str(record.get("user_system_prompt") or "")
     errors.extend(_validate_user_prompt(user_prompt))
-
-    first_user = str(record.get("first_user_message") or "")
-    for word in FORBIDDEN_USER_WORDS:
-        if word in first_user.lower():
-            errors.append(f"first_user_message contains forbidden word: {word}")
 
     metadata = record.get("metadata")
     if not isinstance(metadata, dict):

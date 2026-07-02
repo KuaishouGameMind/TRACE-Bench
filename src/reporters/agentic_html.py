@@ -747,9 +747,10 @@ def _render_finish_events(
                     + _render_exec_flow(final_steps, result_by_id) +
                     '</details>'
                 )
+        round_label = step.get("round", "?")
         parts.append(
             '<div class="role">'
-            f'<span>{_T(f"第 {step.get("round", "?")} 回合", f"Round {step.get("round", "?")}")} · {title}</span>'
+            f'<span>{_T(f"第 {round_label} 回合", f"Round {round_label}")} · {title}</span>'
             f'<span>agent step #{step.get("step", "?")}</span>'
             '</div>'
         )
@@ -853,7 +854,8 @@ def _render_tool_io(trace: list[dict[str, Any]]) -> str:
             tool_result = _T("对话已结束。", "Dialogue ended.")
         if tool_result is None:
             tool_result = ""
-        title = f'{_T(f"第 {step.get("round", "?")} 回合", f"Round {step.get("round", "?")}")} S{step.get("step", "?")} · {tool_name}'
+        round_label = step.get("round", "?")
+        title = f'{_T(f"第 {round_label} 回合", f"Round {round_label}")} S{step.get("step", "?")} · {tool_name}'
         parts.append(f'<details open><summary>{_esc(title)}</summary>')
         parts.append(_render_exec_flow([step], result_by_id))
         parts.append('</details>')
@@ -869,7 +871,8 @@ def _render_todo_history(trace: list[dict[str, Any]]) -> str:
         return f'<div class="small">{_T("无 todo_list 调用", "No todo_list calls")}</div>'
     parts: list[str] = []
     for step in steps:
-        title = f'{_T(f"第 {step.get("round", "?")} 回合", f"Round {step.get("round", "?")}")} S{step.get("step", "?")} · {step.get("reason", "")}'
+        round_label = step.get("round", "?")
+        title = f'{_T(f"第 {round_label} 回合", f"Round {round_label}")} S{step.get("step", "?")} · {step.get("reason", "")}'
         parts.append(
             f'<details open><summary>{_esc(title)}</summary>'
             f'<div class="small">{_T("本次增量 updates:", "Incremental updates this round:")}</div>'

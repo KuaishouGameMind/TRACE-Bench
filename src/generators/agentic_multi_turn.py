@@ -14,6 +14,7 @@ from tqdm import tqdm
 from tenacity import Retrying, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 from src.core.prompt_store import get_prompt_store
+from src.core.text_tags import clean_public_text, strip_reasoning_tags
 from src.core.types import Response, TestCase
 from src.generators.agentic_tools import openai_tool_from_resource, validate_tool_arguments
 from src.generators.base import BaseGenerator, apply_prompt_limit
@@ -122,46 +123,15 @@ def _parse_agent_message_with_reason(
 
 
 def _strip_private_reasoning(content: str) -> tuple[str, str, bool]:
-    text = str(content or "")
-    reasoning_parts: list[str] = []
-    extracted = False
-    for tag in ("think", "reason"):
-        block_re = re.compile(rf"<{tag}>(.*?)</{tag}>", flags=re.S | re.I)
-        while True:
-            match = block_re.search(text)
-            if not match:
-                break
-            reason = match.group(1).strip()
-            if reason:
-                reasoning_parts.append(reason)
-            text = text[: match.start()] + text[match.end() :]
-            extracted = True
-        close_re = re.compile(rf"</{tag}>", flags=re.I)
-        while True:
-            match = close_re.search(text)
-            if not match:
-                break
-            reason = text[: match.start()].strip()
-            if reason:
-                reasoning_parts.append(reason)
-            text = text[match.end() :]
-            extracted = True
-        open_re = re.compile(rf"<{tag}>", flags=re.I)
-        match = open_re.search(text)
-        if match:
-            reason = text[match.end() :].strip()
-            if reason:
-                reasoning_parts.append(reason)
-            text = text[: match.start()]
-            extracted = True
-    return text.strip(), "\n\n".join(x for x in reasoning_parts if x), extracted
+    # Delegates to the shared core helper so think / thinking / reason tag
+    # families (incl. the Qwen3/HER ``<thinking>`` variant whose closing tag
+    # leaks into content when the vLLM reasoning_parser is unstable) are all
+    # handled consistently across generators / models / evaluators.
+    return strip_reasoning_tags(content)
 
 
 def _clean_public_message(content: str) -> str:
-    text, _, _ = _strip_private_reasoning(str(content or ""))
-    text = re.sub(r"</?(?:think|reason)>", "", text, flags=re.I)
-    text = re.sub(r"^公开台词[:：]\s*", "", text).strip()
-    return text
+    return clean_public_text(content)
 
 
 # Heuristic: detect whether the Agentic User's internal reasoning has leaked into
@@ -174,12 +144,17 @@ _LEAK_REASONING_KEYWORDS = re.compile(
     r"(roleplay character[\s\u3000]|todo[_\s]|测试点|测试项|(?:^|[^a-z])(?:completed|in_progress|pending|abandoned)\b|"
     r"attempt_count|当前\s*todo|当前对话|当前已完成|让我看看|让我想想|让我分析|"
     r"我需要(?:测试|分析|继续|检查|看看|更新)|本轮(?:需要|对话|测试)|系统提示|"
-    r"接下来(?:可以|需要|测试)|根据(?:todo|当前|对话)|目前\s*(?:已|还|的))",
+    r"接下来(?:可以|需要|测试)|根据(?:todo|当前|对话)|目前\s*(?:已|还|的)|"
+    r"I\s+need\s+to\s+(?:test|check|update|analyz)|"
+    r"Let\s+me\s+(?:think|see|check)|"
+    r"short[_\s-]*term[_\s-]*memory)",
     re.I,
 )
 _LEAK_TODO_ID_PATTERN = re.compile(
     r"\b(identity|personality|behavior|speech|knowledge|relationship|scene|style|appearance|defect|"
-    r"limitation|background|privacy|profession|capability|trait|emotion|motivation)_[a-z][a-z0-9_]+",
+    r"limitation|background|privacy|profession|capability|trait|emotion|motivation|"
+    r"nickname|occupation|residence|education|relation|source|catchphrase|"
+    r"hobby|age|plot|ability|ending|preference)",
     re.I,
 )
 
@@ -215,7 +190,12 @@ def _looks_like_leaked_reasoning(content: str) -> bool:
     if text.count("\n") >= 3:
         score += 1
     # Signal 4: opens with an observational or analytical tone
-    if re.match(r"^(我需要|让我|当前|接下来|本轮|目前|根据\s*[NtTcC]|系统提示|观察|分析|从对话)", text):
+    if re.match(
+        r"^(我需要|让我|当前|接下来|本轮|目前|根据\s*[NtTcC]|系统提示|观察|分析|从对话|"
+        r"I\s+need\s+to|Let\s+me|Now\s+I\s+need|I've\s+registered|I\s+have\s+(?:to|already)|"
+        r"Looking\s+at|The\s+(?:NPC|user|roleplay)|Based\s+on)",
+        text,
+    ):
         score += 2
     return score >= 3
 
@@ -306,7 +286,7 @@ def _merge_todo_items(
         block_early_abandoned = update_status == "abandoned" and attempt_count < TODO_ATTEMPT_THRESHOLD
         keep_failed_status = existing_status == "failed" and update_status and update_status != "failed"
         for key, value in update.items():
-            if key in {"operation", "attempted", "attempt_count", "last_attempt_round", "last_attempt_evidence"}:
+            if key in {"operation", "attempted", "attempt_count", "last_attempt_round", "last_attempt_evidence", "verification_flow"}:
                 continue
             if key == "attempt_evidence":
                 continue
@@ -413,12 +393,14 @@ def _normalize_initial_dialogue(
     *,
     no_max_turns: bool = True,
 ) -> _InitialDialogue:
-    """Build the public dialogue seed and effective max turns for agentic runs."""
+    """Build the public dialogue seed and effective max turns for agentic runs.
+
+    Agent-first protocol: the dialogue starts empty and the User Agent emits
+    the first public line each round, after which the target model responds.
+    No fixed assistant prefill or seed user turn is injected.
+    """
 
     max_turns: int | None = None if no_max_turns else max(1, int(test_case.interaction.max_turns or 20))
-    has_fixed_opening = bool(str(getattr(test_case, "first_assistant_message", "") or "").strip())
-    if has_fixed_opening and max_turns is not None:
-        max_turns = max(1, max_turns - 1)
 
     preset: list[str] = []
     if getattr(test_case, "preset_user_turns", None):
@@ -426,23 +408,7 @@ def _normalize_initial_dialogue(
         if preset:
             max_turns = min(max_turns, len(preset)) if max_turns is not None else len(preset)
 
-    dialogue: list[dict[str, str]] = [
-        {"role": str(m["role"]), "content": str(m["content"])}
-        for m in test_case.messages
-    ]
-    if preset:
-        if has_fixed_opening:
-            dialogue = [
-                {"role": "assistant", "content": str(getattr(test_case, "first_assistant_message") or "").strip()},
-                {"role": "user", "content": preset[0]},
-            ]
-        else:
-            dialogue = [{"role": "user", "content": preset[0]}]
-    elif not dialogue and test_case.first_user_message:
-        dialogue = [{"role": "user", "content": test_case.first_user_message}]
-
-    if not dialogue or dialogue[-1].get("role") != "user":
-        raise ValueError(f"{test_case.id}: agentic multi-turn expects messages to end with a user turn")
+    dialogue: list[dict[str, str]] = []
 
     return _InitialDialogue(
         max_turns=max_turns,
@@ -655,39 +621,9 @@ class AgenticMultiTurnGenerator(BaseGenerator):
         try:
             for round_idx in turn_bar:
                 round_no = round_idx + 1
-                if progress_callback:
-                    progress_callback("target_request", {
-                        "turn": round_no,
-                        "max_turns": max_turns or 0,
-                    })
-                logger.info("agentic multi-turn %s: round %s/%s (target)", test_case.id, round_no, max_turns_label)
-                agent_trace.append({
-                    "round": round_no,
-                    "mode": "target",
-                    "action": "target_model_request",
-                    "system_prompt": target_system,
-                    "messages": [dict(m) for m in dialogue],
-                })
-                target_result = self._call_with_retry(
-                    lambda: target.chat_with_meta(
-                        system_prompt=target_limited_system,
-                        messages=dialogue,
-                    ),
-                    label="target",
-                    test_id=test_case.id,
-                    round_no=round_no,
-                )
-                target_tokens = _safe_tokens(target_result)
-                total_prompt += target_tokens["prompt"]
-                total_completion += target_tokens["completion"]
-                target_content = str(target_result.get("content") or "")
-                dialogue.append({"role": "assistant", "content": target_content})
-                if max_turns is not None and round_idx >= max_turns - 1:
-                    break
-
                 logger.info("agentic multi-turn %s: round %s/%s (agent)", test_case.id, round_no, max_turns_label)
                 if preset:
-                    next_u = preset[round_idx + 1]
+                    next_u = preset[round_idx]
                     dialogue.append({"role": "user", "content": next_u})
                     agent_trace.append(
                         {
@@ -975,6 +911,37 @@ class AgenticMultiTurnGenerator(BaseGenerator):
                         "message": fallback,
                     })
                     dialogue.append({"role": "user", "content": fallback})
+
+                # ── target responds to the latest user line ──
+                if progress_callback:
+                    progress_callback("target_request", {
+                        "turn": round_no,
+                        "max_turns": max_turns or 0,
+                    })
+                logger.info("agentic multi-turn %s: round %s/%s (target)", test_case.id, round_no, max_turns_label)
+                agent_trace.append({
+                    "round": round_no,
+                    "mode": "target",
+                    "action": "target_model_request",
+                    "system_prompt": target_system,
+                    "messages": [dict(m) for m in dialogue],
+                })
+                target_result = self._call_with_retry(
+                    lambda: target.chat_with_meta(
+                        system_prompt=target_limited_system,
+                        messages=dialogue,
+                    ),
+                    label="target",
+                    test_id=test_case.id,
+                    round_no=round_no,
+                )
+                target_tokens = _safe_tokens(target_result)
+                total_prompt += target_tokens["prompt"]
+                total_completion += target_tokens["completion"]
+                target_content = str(target_result.get("content") or "")
+                dialogue.append({"role": "assistant", "content": target_content})
+                if max_turns is not None and round_idx >= max_turns - 1:
+                    break
 
         except Exception as e:
             latency_ms = int((time.perf_counter() - start) * 1000)

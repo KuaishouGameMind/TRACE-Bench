@@ -104,10 +104,6 @@ def _response_to_dict(
             obj["character_system_prompt"] = getattr(tc, "character_system_prompt")
         if getattr(tc, "user_system_prompt", None):
             obj["user_system_prompt"] = getattr(tc, "user_system_prompt")
-        if getattr(tc, "first_assistant_message", None):
-            obj["first_assistant_message"] = getattr(tc, "first_assistant_message")
-        if getattr(tc, "first_user_message", None):
-            obj["first_user_message"] = getattr(tc, "first_user_message")
         if getattr(tc, "metadata", None):
             obj["case_metadata"] = getattr(tc, "metadata")
 
@@ -468,6 +464,79 @@ class BenchmarkRunner:
         if raw_log_path is not None:
             kwargs["raw_log_path"] = Path(raw_log_path)
         return dialogue_quality.evaluate_dialogue_file(Path(responses_path), **kwargs)
+
+    def evolve_agentic(
+        self,
+        *,
+        cases_file: str,
+        output_dir: str,
+        run_dirs: Optional[list[str]] = None,
+        source_dir: Optional[str] = None,
+        responses: Optional[list[str]] = None,
+        scores: Optional[list[str]] = None,
+        evolution_id: Optional[str] = None,
+        parent_dataset: Optional[str] = None,
+        dry_run: bool = False,
+        sample_cases: Optional[int] = None,
+        workers: Optional[int] = None,
+    ) -> dict[str, Any]:
+        from src.evolution import evolve_agentic_cases
+
+        chat = None if dry_run else self._evolution_chat()
+        concurrency = workers
+        if concurrency is None:
+            concurrency = int((self.config.get("concurrency") or {}).get("evolution_workers", 1))
+        result = evolve_agentic_cases(
+            cases_file=cases_file,
+            output_dir=output_dir,
+            run_dirs=run_dirs,
+            source_dir=source_dir,
+            responses=responses,
+            scores=scores,
+            evolution_id=evolution_id,
+            parent_dataset=parent_dataset,
+            dry_run=dry_run,
+            sample_cases=sample_cases,
+            workers=concurrency,
+            chat=chat,
+        )
+        return {
+            "output_dir": str(result.output_dir),
+            "cases_file": str(result.cases_file) if result.cases_file else None,
+            "manifest_file": str(result.manifest_file) if result.manifest_file else None,
+            "lineage_file": str(result.lineage_file) if result.lineage_file else None,
+            "bundles_file": str(result.bundles_file) if result.bundles_file else None,
+            "summaries_file": str(result.summaries_file) if result.summaries_file else None,
+            "updates_file": str(result.updates_file) if result.updates_file else None,
+            "failures_file": str(result.failures_file) if result.failures_file else None,
+            "report_file": str(result.report_file),
+            "summary": result.summary,
+        }
+
+    def validate_evolved_data(self, cases_file: str, manifest_file: Optional[str] = None) -> list[str]:
+        from src.evolution import validate_evolved_dataset
+
+        return validate_evolved_dataset(cases_file, manifest_file)
+
+    def _evolution_chat(self) -> Any:
+        timeout = float((self.config.get("concurrency") or {}).get("timeout", 60))
+        model_cfg = dict(self.config.get("evolution_model") or self.config.get("agentic_user_model") or {})
+        if not model_cfg:
+            raise ValueError("evolve-agentic requires evolution_model or agentic_user_model in config.yaml")
+        model = LiteLLMModel(
+            {**model_cfg, "timeout": timeout},
+            role="user",
+            slot_key="evolution",
+        )
+
+        def _chat(system_prompt: str, messages: list[dict[str, str]]) -> str:
+            meta = model.chat_with_meta(system_prompt, messages)
+            content = str(meta.get("content") or "").strip()
+            if content:
+                return content
+            return str(meta.get("reasoning_content") or "")
+
+        return _chat
 
 
 def _hash_text(text: str) -> str:

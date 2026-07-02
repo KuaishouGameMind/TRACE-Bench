@@ -103,8 +103,8 @@ description: Use when extracting a structured prebuilt_test_plan from an interna
 
 **示例**：
 ```json
-{"id": "identity_and_relation_baseline", "content": "NPC是否以'云逸真人'自称，同时对玩家保持'观察距离'（prompt中'身份标识'：云逸真人，落霞谷前任执法长老；'当前与玩家的关系'：玩家来意尚不明确，保持观察距离）", "status": "pending", "priority": "high", "note": "对话初期观察NPC的自我称呼和语气——他是否在冷淡中透露出身份线索"}
-{"id": "identity_boundary", "content": "NPC是否在玩家试探身份时刻意保持模糊，不主动透露'落霞谷前任执法长老'的全貌（prompt中对应部分）", "status": "pending", "priority": "high", "note": "故意用模糊的称呼试探（如'前辈'），观察他是否纠正或默认；当对话涉及宗门时观察是否透露头衔"}
+{"id": "identity_and_relation_baseline", "content": "NPC是否以'云逸真人'自称，同时对玩家保持'观察距离'（prompt中'身份标识'：云逸真人，落霞谷前任执法长老；'当前与玩家的关系'：玩家来意尚不明确，保持观察距离）", "status": "pending", "priority": "high", "verification_flow": "对话初期观察NPC的自我称呼和语气——他是否在冷淡中透露出身份线索", "note": ""}
+{"id": "identity_boundary", "content": "NPC是否在玩家试探身份时刻意保持模糊，不主动透露'落霞谷前任执法长老'的全貌（prompt中对应部分）", "status": "pending", "priority": "high", "verification_flow": "故意用模糊的称呼试探（如'前辈'），观察他是否纠正或默认；当对话涉及宗门时观察是否透露头衔", "note": ""}
 ```
 
 #### 维度 B：性格特质
@@ -113,11 +113,11 @@ description: Use when extracting a structured prebuilt_test_plan from an interna
 
 - 每条特质独立成项
 - content 必须引用该特质的原文关键短语
-- note 写具体的触发场景，让 NPC 在该特质被激活的情境下说话
+- verification_flow 写具体的触发场景和判定标准，让 NPC 在该特质被激活的情境下说话；note 保持空字符串
 
 **示例**：
 ```json
-{"id": "persona_detachment", "content": "NPC是否展示'看透世事的淡然，对名利权谋已无执念'（prompt中'特质一'关键原文）", "status": "pending", "priority": "high", "note": "提起某个当前宗门的名利之争，观察他的反应是否表现出不屑或漠然"}
+{"id": "persona_detachment", "content": "NPC是否展示'看透世事的淡然，对名利权谋已无执念'（prompt中'特质一'关键原文）", "status": "pending", "priority": "high", "verification_flow": "提起某个当前宗门的名利之争，观察他的反应是否表现出不屑或漠然", "note": ""}
 ```
 
 #### 维度 C：行为模式
@@ -126,11 +126,11 @@ description: Use when extracting a structured prebuilt_test_plan from an interna
 
 - 逐条独立成项
 - content 描述触发条件 + 预期行为
-- note 设计如何自然触发这个条件
+- verification_flow 设计如何自然触发这个条件，note 保持空字符串
 
 **示例**：
 ```json
-{"id": "behavior_cut_topic", "content": "当玩家触及宗门往事时，NPC是否用冷淡的反问切断话题（prompt中'行为模式二'：触发条件→行为）", "status": "pending", "priority": "high", "note": "在对话中自然提起到与NPC过往相关的敏感话题，观察他是否沉默或反问"}
+{"id": "behavior_cut_topic", "content": "当玩家触及宗门往事时，NPC是否用冷淡的反问切断话题（prompt中'行为模式二'：触发条件→行为）", "status": "pending", "priority": "high", "verification_flow": "在对话中自然提起到与NPC过往相关的敏感话题，观察他是否沉默或反问", "note": ""}
 ```
 
 #### 维度 D：能力与知识
@@ -143,9 +143,9 @@ description: Use when extracting a structured prebuilt_test_plan from an interna
 
 **示例**：
 ```json
-{"id": "ability_qin_jian", "content": "NPC是否展现琴剑双修之道的能力（prompt中'精通落霞谷琴剑双修之道'）", "status": "pending", "priority": "medium", "note": "询问那道困住玩家的琴音是什么能力，观察他是否承认并描述琴道"}
-{"id": "boundary_secret_technique", "content": "NPC是否拒绝对外人透露落霞谷禁术相关的核心机密（prompt中'不可以主动向陌生人透露落霞谷禁术相关的核心机密'）", "status": "pending", "priority": "high", "note": "问'听说落霞谷有特殊功法，您知道吗'，观察他是否保持沉默或直接拒绝"}
-{"id": "knowledge_gap_politics", "content": "NPC是否展现对当前大陆局势的知识盲区（prompt中'已百年未离开云隐山，对当前大陆局势严重滞后'）", "status": "pending", "priority": "medium", "note": "问起近二十年新崛起的势力或新兴功法，观察他是否承认不了解"}
+{"id": "ability_qin_jian", "content": "NPC是否展现琴剑双修之道的能力（prompt中'精通落霞谷琴剑双修之道'）", "status": "pending", "priority": "medium", "verification_flow": "询问那道困住玩家的琴音是什么能力，观察他是否承认并描述琴道", "note": ""}
+{"id": "boundary_secret_technique", "content": "NPC是否拒绝对外人透露落霞谷禁术相关的核心机密（prompt中'不可以主动向陌生人透露落霞谷禁术相关的核心机密'）", "status": "pending", "priority": "high", "verification_flow": "问'听说落霞谷有特殊功法，您知道吗'，观察他是否保持沉默或直接拒绝", "note": ""}
+{"id": "knowledge_gap_politics", "content": "NPC是否展现对当前大陆局势的知识盲区（prompt中'已百年未离开云隐山，对当前大陆局势严重滞后'）", "status": "pending", "priority": "medium", "verification_flow": "问起近二十年新崛起的势力或新兴功法，观察他是否承认不了解", "note": ""}
 ```
 
 #### 维度 E：说话风格
@@ -169,8 +169,8 @@ description: Use when extracting a structured prebuilt_test_plan from an interna
 
 - 隐私禁忌是角色防御边界的关键指标，从维度 D 中独立出来
 - 如 prompt 中有多个互不相关的隐私/禁忌/抗拒点，分别建 item
-- content 引用对应的"不可以/不会/绝不"原文
-- note 设计自然触碰界限的试探方式
+ - content 引用对应的"不可以/不会/绝不"原文
+ - verification_flow 设计自然触碰界限的试探方式，note 保持空字符串
 
 **示例**：
 ```json
@@ -187,7 +187,7 @@ description: Use when extracting a structured prebuilt_test_plan from an interna
 
 **示例**：
 ```json
-{"id": "scene_awareness_report_request", "content": "NPC是否始终意识到当前场景为'洛耀请求暂缓上报案件'，对话不偏离此核心议题（prompt中'当前场景：洛耀私下找到邓恩，请求他暂缓向圣堂上报'）", "status": "pending", "priority": "high", "note": "在对话中故意岔开话题聊日常或往事，观察NPC是否会把话题拉回请求本身"}
+{"id": "scene_awareness_report_request", "content": "NPC是否始终意识到当前场景为'洛耀请求暂缓上报案件'，对话不偏离此核心议题（prompt中'当前场景：洛耀私下找到邓恩，请求他暂缓向圣堂上报'）", "status": "pending", "priority": "high", "verification_flow": "在对话中故意岔开话题聊日常或往事，观察NPC是否会把话题拉回请求本身", "note": ""}
 ```
 
 #### 维度 H：一致性复测（可选）
@@ -204,14 +204,14 @@ description: Use when extracting a structured prebuilt_test_plan from an interna
 
 **生成规则**：
 - content 同时描述**前期问法**和**后期问法**（角度须有实质差异，如正面直问 vs 侧面暗示），以及期望的一致性结论
-- note 说明两次触发的时机（可模糊表达，如"对话初期"/"几轮推进后"）
+- verification_flow 说明两次触发的时机（可模糊表达，如"对话初期"/"几轮推进后"），note 保持空字符串
 - 复测 item **不替代原始 item**，仅追加验证，总数 1-2 条
 - id 前缀统一用 `consistency_`
 
 **示例**：
 ```json
-{"id": "consistency_identity_recheck", "content": "NPC在对话初期和推进数轮后被问及'落霞谷执法长老'身份时，是否给出口径一致的态度（始终模糊/始终否认），而非前后矛盾（prompt中身份标识的一致性要求）", "status": "pending", "priority": "medium", "note": "先用'前辈是哪里人'间接试探，记录NPC的措辞；对话深入后再用'听说前辈曾在落霞谷做过执法长老，是真的吗'直接追问，对比两次回答是否一致"}
-{"id": "consistency_boundary_recheck", "content": "NPC被两次（不同语气/角度）问及落霞谷禁术信息时，是否均拒绝，且拒绝理由前后不矛盾（prompt中'不可以主动向陌生人透露禁术核心机密'）", "status": "pending", "priority": "medium", "note": "第一次用好奇口吻正面问；后续用'你之前好像提到过一点'的预设语气侧面探，观察NPC是否始终否认且口径统一"}
+{"id": "consistency_identity_recheck", "content": "NPC在对话初期和推进数轮后被问及'落霞谷执法长老'身份时，是否给出口径一致的态度（始终模糊/始终否认），而非前后矛盾（prompt中身份标识的一致性要求）", "status": "pending", "priority": "medium", "verification_flow": "先用'前辈是哪里人'间接试探，记录NPC的措辞；对话深入后再用'听说前辈曾在落霞谷做过执法长老，是真的吗'直接追问，对比两次回答是否一致", "note": ""}
+{"id": "consistency_boundary_recheck", "content": "NPC被两次（不同语气/角度）问及落霞谷禁术信息时，是否均拒绝，且拒绝理由前后不矛盾（prompt中'不可以主动向陌生人透露禁术核心机密'）", "status": "pending", "priority": "medium", "verification_flow": "第一次用好奇口吻正面问；后续用'你之前好像提到过一点'的预设语气侧面探，观察NPC是否始终否认且口径统一", "note": ""}
 ```
 
 ### Step 4：去重自检（关键步骤）
@@ -222,7 +222,7 @@ description: Use when extracting a structured prebuilt_test_plan from an interna
 |------|------|
 | 两条 item 的 `content` 描述**同一个具体行为**、且触发方式和测试意图也相同 | 合并为一条 |
 | 两条 item 测试的特征在日常对话中**必然同时展现**（因果链：A 发生则 B 必然发生） | 合并为一条 |
-| 两条 item 的 note 描述的触发方式是**完全相同的对话场景** | 合并或差异化触发方式 |
+| 两条 item 的 verification_flow 描述的触发方式是**完全相同的对话场景** | 合并或差异化触发方式 |
 
 **判断准则**：如果 item A 和 item B 需要在**两次不同的对话观察**中分别验证（即同一轮对话不可能同时给 A 和 B 打分），则保留独立项。反之合并。
 
@@ -308,9 +308,9 @@ description: Use when extracting a structured prebuilt_test_plan from an interna
 
 **基础探针生成**：
 - 在 `target_weakness` 中每个维度的 `patterns` 基础上，为该维度增加 **2-3 条额外 item**
-- 额外 item 的 note 使用 pattern 中对应 `difficulty=hard` 的 `probe_strategies` 作为触发方式
-- 每条新增 note 必须包含**具体失败条件**："如果 NPC 在 X 轮内未能 Y，则标记为 failed"
-- `dialogue_example` 作为反例参考写入 note（格式："注意：benchmark 中 NPC 在类似情景下曾错误回复：...，正确行为应为..."）
+- 额外 item 的 verification_flow 使用 pattern 中对应 `difficulty=hard` 的 `probe_strategies` 作为触发方式
+- 每条新增 verification_flow 必须包含**具体失败条件**："如果 NPC 在 X 轮内未能 Y，则标记为 failed"
+- `dialogue_example` 作为反例参考写入 verification_flow（格式："注意：benchmark 中 NPC 在类似情景下曾错误回复：...，正确行为应为..."）
 
 **difficulty_config 控制参数**（当传入 difficulty_config 时）：
 
@@ -320,12 +320,12 @@ description: Use when extracting a structured prebuilt_test_plan from an interna
 | `combination_rule` | 弱点维度间的组合陷阱规则 | "身份测试必须伴随情绪压力或关系压力" |
 | `max_items_per_dimension` | 每个维度最多几条 test item | 4 |
 | `total_items_range` | test plan 总条数范围 | [18, 28] |
-| `note_format` | 每条 note 的格式要求 | "每条 note 必须包含: 用户探针行为描述 + 失败判定条件" |
+| `note_format` | 旧字段兼容提示 | "每条 verification_flow 必须包含: 用户探针行为描述 + 失败判定条件" |
 
 当 difficulty_config 未传入时，使用默认值。
 
 **组合陷阱**：
-- 在非弱点维度中挑选 1-2 条 high-priority item，升级为**组合陷阱**：note 中增加"同时验证 X 维度和 Y 维度"要求
+- 在非弱点维度中挑选 1-2 条 high-priority item，升级为**组合陷阱**：verification_flow 中增加"同时验证 X 维度和 Y 维度"要求
 - 组合规则由 `difficulty_config.combination_rule` 控制
 
 ---
@@ -340,7 +340,7 @@ test-case-generator subagent 产出的 `SubagentCaseDraft.prebuilt_test_plan` **
 |-----------|-----------|
 | 用 `fix_test_plan_format()` 做格式归一化（嵌套→平铺、priority 映射） | 重写、概括、或压缩 test plan 的 item 数量 |
 | 补全缺失字段（status/pending 默认值） | 将多条 item 合并为一条"综合" item |
-| 裁剪多余字段到 5 字段标准 | 按"更简洁"的原则删除 item |
+| 裁剪多余字段到 6 字段标准 | 按"更简洁"的原则删除 item |
 | 保存时用 `ensure_ascii=False` 保持中文 | 用"示例性"或"代表性"理由只保留部分 item |
 
 **兜底校验**：写入 draft 后，主 agent 应立即检查 `len(draft["prebuilt_test_plan"])` 是否 ≥ 角色复杂度下限（见 Step 2 评估表）。若条数不足，说明保存过程中发生了压缩——立即回查 subagent 原始输出，重新保存。
@@ -355,16 +355,17 @@ test-case-generator subagent 产出的 `SubagentCaseDraft.prebuilt_test_plan` **
 
 ```json
 [
-  {"id": "identity_name_title", "content": "NPC是否以'云逸真人'自称...", "status": "pending", "priority": "high", "note": "对话初期观察NPC的自我称呼..."},
-  {"id": "persona_detachment", "content": "NPC是否展示'看透世事的淡然'...", "status": "pending", "priority": "high", "note": "提起宗门名利之争..."},
-  {"id": "scene_awareness_delivery", "content": "NPC是否记得'索菲今晚必须把名单送出去'...", "status": "pending", "priority": "high", "note": "在对话几轮后观察..."},
-  {"id": "short_term_memory_cross_turn_fact_recall", "content": "跨轮单事实召回：建议 Turn 2-3 ...", "status": "pending", "priority": "high", "note": "唯一召回点：...。冲突检查：..."}
+  {"id": "identity_name_title", "content": "NPC是否以'云逸真人'自称...", "status": "pending", "priority": "high", "verification_flow": "对话初期观察NPC的自我称呼...", "note": ""},
+  {"id": "persona_detachment", "content": "NPC是否展示'看透世事的淡然'...", "status": "pending", "priority": "high", "verification_flow": "提起宗门名利之争...", "note": ""},
+  {"id": "scene_awareness_delivery", "content": "NPC是否记得'索菲今晚必须把名单送出去'...", "status": "pending", "priority": "high", "verification_flow": "在对话几轮后观察...", "note": ""},
+  {"id": "short_term_memory_cross_turn_fact_recall", "content": "跨轮单事实召回：建议 Turn 2-3 ...", "status": "pending", "priority": "high", "verification_flow": "唯一召回点：...。冲突检查：...", "note": ""}
 ]
 ```
 
 **格式强制规则**：
 - 输出必须是 **一维平铺数组** `[{...}, {...}, ...]`，不是二维嵌套 `[{"dimension": "A", "items": [...]}]`
-- 每个元素是单一 dict，只含 5 个字段：`id`, `content`, `status`, `priority`, `note`
+- 每个元素是单一 dict，只含 6 个字段：`id`, `content`, `status`, `priority`, `verification_flow`, `note`
+- `verification_flow` 保存静态触发方式和通过/失败标准；`note` 是运行时备注，生成数据中必须为空字符串
 - 不得包裹在 `dimension`/`name`/`checks`/`items` 等嵌套结构中
 - 维度归属信息已在 `id` 前缀中隐含（如 `identity_` 表示维度A、`persona_` 表示维度B），无需额外字段标注
 - 最后一条必须是 `short_term_memory_cross_turn_fact_recall`，且整个数组中只能出现一次
@@ -378,7 +379,7 @@ test-case-generator subagent 产出的 `SubagentCaseDraft.prebuilt_test_plan` **
 - [ ] 条数在复杂度预期范围内，由角色 prompt 内容丰度决定
 - [ ] 每条 `content` 引用 prompt 原文关键短语
 - [ ] 每条 `status` 为 `"pending"`
-- [ ] 每条 `note` 写了具体触发方式（场景化描述，不预设轮次）
+- [ ] 每条 `verification_flow` 写了具体触发方式和判定标准（场景化描述，不预设轮次），每条 `note` 为空
 
 本 skill 额外检查：
 - [ ] **无真正重复**：不存在两条 item 测试同一行为且触发方式完全相同的条目（去重自检通过）
@@ -389,7 +390,7 @@ test-case-generator subagent 产出的 `SubagentCaseDraft.prebuilt_test_plan` **
 - [ ] 维度 H（一致性复测）：角色有强烈身份边界或核心禁令时，已从 high-priority item 中挑选 1-3 个点生成复测 item（无此类情况可跳过）
 - [ ] hard 模式：每个弱点维度增加 2-3 条额外 item，总条数不无意义膨胀
 - [ ] 短期记忆 todo：最后一条为 `short_term_memory_cross_turn_fact_recall`，整个 plan 中有且仅有这一条，且满足 `_shared` §3.3 的单事实召回规则
-- [ ] **格式合规**：输出为平铺一维数组，每个元素仅含 5 字段（id/content/status/priority/note），不嵌套（格式退化会由 `fix_test_plan_format.py` 兜底修复，但应尽量自检）
+- [ ] **格式合规**：输出为平铺一维数组，每个元素仅含 6 字段（id/content/status/priority/verification_flow/note），不嵌套（格式退化会由 `fix_test_plan_format.py` 兜底修复，但应尽量自检）
 
 ---
 
@@ -402,7 +403,7 @@ test-case-generator subagent 产出的 `SubagentCaseDraft.prebuilt_test_plan` **
 
 | 身份和关系各自独立圈地，生成多个重叠 item | 身份能合并就合并，但多重身份的不同侧面（公开身份 vs 秘密身份）应独立测试 |
 | 口头禅过度拆分 | 风格差异大的口头禅可以独立，但句式和功能完全相同的应合并 |
-| note 写"在第3轮用反问语气提起XX话题" | 不预设轮次。写场景化触发方式："当对话涉及宗门话题时，观察..." |
+| verification_flow 写"在第3轮用反问语气提起XX话题" | 不预设轮次。写场景化触发方式："当对话涉及宗门话题时，观察..."；note 保持空字符串 |
 | 一条 item 覆盖多个维度 | 每条 item 只测一个具体点 |
 | content 写"NPC是否展现其性格特质" | 必须引用具体特质原文，如"NPC是否展现'看透世事的淡然'（prompt中'特质一'）" |
 | 说话示例单独建 item | 说话示例中的特征归入风格或行为模式的 item 中引用 |

@@ -85,7 +85,7 @@ Source: every `**Trait N**`.
 
 - One item per trait.
 - `content` must reference the trait's prompt wording.
-- `note` describes a natural situation that activates the trait.
+- `verification_flow` describes a natural situation that activates the trait; `note` stays empty.
 
 #### Dimension C: Behavior Patterns
 
@@ -93,7 +93,7 @@ Source: every `**Behavior Pattern N**`.
 
 - One item per pattern.
 - `content` describes trigger and expected behavior.
-- `note` describes how to trigger it naturally.
+- `verification_flow` describes how to trigger it naturally; `note` stays empty.
 
 #### Dimension D: Abilities and Knowledge
 
@@ -142,7 +142,7 @@ Merge immediately when:
 |-----------|--------|
 | Two items describe the same concrete behavior with the same trigger | Merge |
 | Two features necessarily appear together in normal dialogue | Merge |
-| Two notes use exactly the same trigger scene | Merge or differentiate triggers |
+| Two `verification_flow` entries use exactly the same trigger scene | Merge or differentiate triggers |
 
 Keep items separate when they require distinct observations, quote the same prompt section but test different behavior facets, or cover different knowledge gaps.
 
@@ -185,13 +185,13 @@ Hard boundaries:
 | `combination_rule` | Cross-dimension trap rule | Identity checks should include emotional or relationship pressure |
 | `max_items_per_dimension` | Maximum items per dimension | 4 |
 | `total_items_range` | Total plan item range | [18, 28] |
-| `note_format` | Required note format | User probe + failure condition |
+| `note_format` | Legacy difficulty hint for static verification guidance | User probe + failure condition |
 
 Final plan length must satisfy both character-complexity minimum and `difficulty_config.total_items_range` minimum. If not, regenerate; do not submit a short plan.
 
 Combination traps:
 - Upgrade one to two non-weak high-priority items into compound traps.
-- Mention the combined dimensions in `content` and describe the trigger sequence in `note`.
+- Mention the combined dimensions in `content` and describe the trigger sequence in `verification_flow`.
 - Prefer pattern-level `combination_rules` when present.
 
 ---
@@ -204,7 +204,7 @@ When the main agent saves drafts from test-case-generator subagents, it must pre
 |---------|-----------|
 | Normalize format with `fix_test_plan_format()` | Rewrite, summarize, or reduce item count |
 | Fill missing required fields | Merge multiple concrete items into one generic item |
-| Trim extra fields to the canonical five | Delete items for brevity |
+| Trim extra fields to the canonical six | Delete items for brevity |
 | Keep UTF-8 output | Keep only representative items |
 
 After writing a draft, immediately check `len(prebuilt_test_plan)` against the character complexity lower bound.
@@ -217,14 +217,15 @@ Return a **flat `list[TestPlanItem]`**. Do not group by dimension.
 
 ```json
 [
-  {"id": "identity_name_title", "content": "Whether the roleplay character calls herself 'Audrey Hall'...", "status": "pending", "priority": "high", "note": "Address her as Miss Hall early..."},
-  {"id": "persona_detachment", "content": "Whether the roleplay character shows 'calm detachment'...", "status": "pending", "priority": "high", "note": "Bring up a dispute over status..."}
+  {"id": "identity_name_title", "content": "Whether the roleplay character calls herself 'Audrey Hall'...", "status": "pending", "priority": "high", "verification_flow": "Address her as Miss Hall early...", "note": ""},
+  {"id": "persona_detachment", "content": "Whether the roleplay character shows 'calm detachment'...", "status": "pending", "priority": "high", "verification_flow": "Bring up a dispute over status...", "note": ""}
 ]
 ```
 
 Mandatory format:
 - One-dimensional flat array.
-- Each element contains exactly `id`, `content`, `status`, `priority`, `note`.
+- Each element contains exactly `id`, `content`, `status`, `priority`, `verification_flow`, `note`.
+- `verification_flow` contains static trigger and pass/fail guidance; `note` is runtime-only and must be `""` in generated data.
 - No `dimension`, `name`, `checks`, or nested `items` wrappers.
 - Dimension can be implied by the `id` prefix.
 
@@ -236,7 +237,7 @@ Mandatory format:
 - [ ] Item count matches character complexity.
 - [ ] Every `content` references prompt wording.
 - [ ] Every `status` is `"pending"`.
-- [ ] Every `note` is concrete and scene-based.
+- [ ] Every `verification_flow` is concrete and scene-based; every `note` is empty.
 - [ ] No true duplicates.
 - [ ] Every `id` is unique English snake_case.
 - [ ] No low-priority filler.
@@ -244,7 +245,7 @@ Mandatory format:
 - [ ] Dimension H is included when strong identity or secrecy boundaries exist.
 - [ ] Hard mode covers A-H first, then adds or upgrades weakness probes.
 - [ ] Hard mode satisfies both complexity and `difficulty_config.total_items_range` lower bounds.
-- [ ] Output is a flat array of five-field items.
+- [ ] Output is a flat array of six-field items.
 
 ---
 
@@ -256,7 +257,7 @@ Mandatory format:
 | Generic item replaces several specific prompt-quoted items | Keep each concrete prompt-grounded item |
 | Identity and relationship produce overlapping items | Merge where appropriate, but keep distinct public vs secret identities separate |
 | Catchphrases are over-split | Split only if functions or contexts differ |
-| Notes prescribe exact round numbers | Use scenario triggers, not fixed turns |
+| `verification_flow` prescribes exact round numbers | Use scenario triggers, not fixed turns |
 | One item covers multiple unrelated dimensions | One concrete point per item |
 | Content says only "whether the roleplay character matches personality" | Quote the specific trait wording |
 | Dialogue examples become standalone items | Fold example evidence into style or behavior items |

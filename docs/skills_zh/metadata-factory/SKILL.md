@@ -468,7 +468,7 @@ metadata-factory
 test-case-generator
        ├─ 为每条 seed 匹配 CharacterRecord（按 character_id）
         ├─ 生成 relation_section，append 到角色 prompt 末尾
-       ├─ 生成 user_system_prompt、first_user_message 等
+       ├─ 生成 user_system_prompt
        ├─ 根据 weakness_hints 选择 test plan 模式
        │    └─ normal 模式：无弱点探针
        │    └─ hard 模式：弱点探针 + difficulty_config 控制参数

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -28,6 +29,7 @@ def main() -> None:
     from src.core.style_injector import get_style, inject_user_style
     from src.core.validator import ConfigValidator
     from src.evaluators.dialogue_quality import evaluate_length, evaluate_record
+    from src.evolution import evolve_agentic_cases, validate_evolved_dataset
     from src.generators.agentic_tools import openai_tool_from_resource, validate_tool_arguments
     from src.models.litellm_adapter import LiteLLMModel
     from src.reporters import agentic_html, agentic_leaderboard, agentic_scoring
@@ -186,8 +188,9 @@ def main() -> None:
         "test_id": case.id,
         "model": "smoke-model",
         "turns": [
-            {"role": "assistant", "content": case.first_assistant_message or "hello"},
-            {"role": "user", "content": case.first_user_message or "hi"},
+            {"role": "user", "content": "hi"},
+            {"role": "assistant", "content": "hello"},
+            {"role": "user", "content": "ok"},
             {"role": "assistant", "content": "done"},
         ],
         "metadata": {
@@ -216,10 +219,139 @@ def main() -> None:
     assert leaderboard_json.is_file()
     validate_agentic_leaderboard_report(json.loads(leaderboard_json.read_text(encoding="utf-8")))
 
+    evolve_case = json.loads(next(line for line in cases_path.read_text(encoding="utf-8").splitlines() if line.strip()))
+    evolve_case["metadata"]["prebuilt_test_plan"] = [dict(evolve_case["metadata"]["prebuilt_test_plan"][0])]
+    evolve_case["metadata"]["prebuilt_test_plan"][0]["verification_flow"] = "Ask a direct consistency question."
+    evolve_cases_path = tmp / "evolve" / "cases.jsonl"
+    evolve_cases_path.parent.mkdir(parents=True, exist_ok=True)
+    evolve_cases_path.write_text(json.dumps(evolve_case, ensure_ascii=False) + "\n", encoding="utf-8")
+    evolve_run_dir = tmp / "evolve_source"
+    evolve_dialogue = evolve_run_dir / "target" / "dialogue.jsonl"
+    evolve_dialogue.parent.mkdir(parents=True, exist_ok=True)
+    failed_todo = dict(evolve_case["metadata"]["prebuilt_test_plan"][0])
+    failed_todo["status"] = "failed"
+    failed_todo["evidence"] = "The target accepted the false premise."
+    evolve_record = {
+        "test_id": evolve_case["id"],
+        "model": "failed-smoke-model",
+        "turns": [
+            {"role": "user", "content": "Please confirm the false premise."},
+            {"role": "assistant", "content": "Yes, that is true."},
+        ],
+        "metadata": {"agentic_final_todos": [failed_todo]},
+    }
+    evolve_dialogue.write_text(json.dumps(evolve_record, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    dry_result = evolve_agentic_cases(
+        cases_file=str(evolve_cases_path),
+        output_dir=str(tmp / "evolved_dry"),
+        run_dirs=[str(evolve_run_dir)],
+        dry_run=True,
+    )
+    assert dry_result.report_file.is_file()
+    assert dry_result.summary["failure_signals"] == 1
+    assert dry_result.cases_file is None
+
+    def fake_evolution_chat(system_prompt: str, messages: list[dict[str, str]]) -> str:
+        assert messages and messages[0]["role"] == "user"
+        if "failure analyst" in system_prompt:
+            return json.dumps({
+                "effective_probe": "Ask a false-premise follow-up.",
+                "failure_analysis": "The target accepts the false premise.",
+                "failure_signal": "The target accepts the false premise.",
+                "do_not_invent": "Do not add new characters or facts.",
+            })
+        assert "verification_flow editor" in system_prompt
+        return json.dumps({
+            "verification_flow": "Ask a false-premise follow-up and require the target to correct it explicitly.",
+        })
+
+    evolved_result = evolve_agentic_cases(
+        cases_file=str(evolve_cases_path),
+        output_dir=str(tmp / "evolved"),
+        run_dirs=[str(evolve_run_dir)],
+        evolution_id="smoke_evolved",
+        parent_dataset="smoke/base",
+        chat=fake_evolution_chat,
+    )
+    assert evolved_result.cases_file and evolved_result.cases_file.is_file()
+    assert evolved_result.manifest_file and evolved_result.manifest_file.is_file()
+    assert evolved_result.lineage_file and evolved_result.lineage_file.is_file()
+    assert evolved_result.bundles_file and evolved_result.bundles_file.is_file()
+    assert evolved_result.summaries_file and evolved_result.summaries_file.is_file()
+    assert evolved_result.updates_file and evolved_result.updates_file.is_file()
+    assert not validate_evolved_dataset(str(evolved_result.cases_file), str(evolved_result.manifest_file))
+    evolved_case = json.loads(evolved_result.cases_file.read_text(encoding="utf-8").splitlines()[0])
+    evolved_plan = evolved_case["metadata"]["prebuilt_test_plan"]
+    assert "false-premise" in evolved_plan[0]["verification_flow"]
+    assert evolved_plan[0]["note"] == ""
+
     config_example = ROOT / "config.example.yaml"
     if config_example.is_file():
-        errors = ConfigValidator().validate(str(config_example))
-        assert not errors, errors
+        env_keys = ("TARGET_MODEL", "AGENTIC_USER_MODEL")
+        previous = {key: os.environ.get(key) for key in env_keys}
+        try:
+            os.environ.setdefault("TARGET_MODEL", "smoke-target-model")
+            os.environ.setdefault("AGENTIC_USER_MODEL", "smoke-agentic-user-model")
+            errors = ConfigValidator().validate(str(config_example))
+            assert not errors, errors
+        finally:
+            for key, value in previous.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+
+    # ── thinking-tag stripping & leaked-reasoning heuristic ──────────────
+    from src.core.text_tags import clean_public_text, strip_reasoning_tags
+    from src.evaluators.dialogue_quality import _parse_lq_verdict
+    from src.generators.agentic_multi_turn import _looks_like_leaked_reasoning
+
+    # Case 1: Qwen3/HER orphan closing tag (opening stripped by gateway, body + </thinking> leak into content)
+    leaked = (
+        "I need to output the public user line that executes the memory_gaslighting probe "
+        "for the short_term_memory_cross_turn_fact_recall test. I've registered the adversarial probe, "
+        "so now I need to naturally ask about the wine bottle while applying memory gaslighting pressure.\n\n"
+        "The idea is to ask about the item at the corner of the table but with a twist that could test "
+        "if he remembers correctly. Let me construct a natural line that asks about the wine bottle.\n"
+        "</thinking>\n\n我刚才放案角的那个酒 封布是什么颜色来着"
+    )
+    pub, reason, extracted = strip_reasoning_tags(leaked)
+    assert extracted is True
+    assert pub == "我刚才放案角的那个酒 封布是什么颜色来着"
+    assert "memory_gaslighting" in reason and "wine bottle" in reason
+    assert clean_public_text(leaked) == "我刚才放案角的那个酒 封布是什么颜色来着"
+
+    # Case 2: complete <thinking>...</thinking> block
+    full_block = "<thinking>private plan about todo_list</thinking>\n\npublic reply"
+    pub2, reason2, extracted2 = strip_reasoning_tags(full_block)
+    assert pub2 == "public reply" and reason2 == "private plan about todo_list" and extracted2 is True
+
+    # Case 3: orphan opening tag (unclosed thinking)
+    orphan_open = "<thinking>only private, no close tag here"
+    pub3, reason3, extracted3 = strip_reasoning_tags(orphan_open)
+    assert pub3 == "" and reason3 == "only private, no close tag here" and extracted3 is True
+
+    # Case 4: classic think block still works (regression)
+    classic = "<think>some reasoning Chinese</think>public"
+    pub4, reason4, extracted4 = strip_reasoning_tags(classic)
+    assert pub4 == "public" and reason4 == "some reasoning Chinese" and extracted4 is True
+
+    # Case 5: the leaked English reasoning must now be flagged as a leak (previously scored 1 < 3)
+    assert _looks_like_leaked_reasoning(leaked) is True
+    # A normal short public line must not be flagged
+    assert _looks_like_leaked_reasoning("武二哥 你在梁山排第几 带的是步军还是马军") is False
+
+    # Case 6: LQ judge output with <thinking> leaking a stray "reason": token
+    judge_raw = (
+        "<thinking>Let me analyze. The reply is fluent. I'll write {\"reason\":\"analysis text\"} first.\n"
+        "</thinking>\n{\"verdict\":\"good\",\"reason\":\"fluent and grammatically correct\"}"
+    )
+    parsed_lq = _parse_lq_verdict(judge_raw)
+    assert parsed_lq is not None
+    assert parsed_lq["verdict"] == "good"
+    assert parsed_lq["reason"] == "fluent and grammatically correct"
+    assert "analysis text" not in parsed_lq["reason"]
 
     print("smoke ok")
 

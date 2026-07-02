@@ -62,6 +62,8 @@ skills/
 
 **Short-term memory requirement:** every `metadata.prebuilt_test_plan` must end with exactly one item whose `id` is `short_term_memory_cross_turn_fact_recall`. It tests cross-turn recall of one user-injected external fact and is not counted as normal synthetic complexity coverage.
 
+**TestPlanItem fields:** generated data uses six fields: `id`, `content`, `status`, `priority`, `verification_flow`, and `note`. `verification_flow` is the static trigger/pass-fail guide. `note` is runtime-only and must be `""` in generated benchmark data.
+
 ## Dependency Graph
 
 ```text
@@ -82,7 +84,7 @@ ExternalPromptInput(source_mode="external_prompt")
     v
 test-case-generator external_prompt route
     | prompt_preserving by default
-    | generate/reconcile one relationship section and fixed opening turn
+    | generate/reconcile one relationship section
     | call external-prompt-test-plan
     | run validate_external_cases.py after JSONL write
     v
@@ -127,7 +129,7 @@ The main agent must use hardened scripts under `skills/_shared/utils/` when asse
 | `fix_test_plan_format.py` | plan drafts | Flatten nested plans, normalize priority, fill missing fields, and trim extra fields |
 | `check_plan_complexity_match.py` | synthetic assembly | Check plan length against internal prompt complexity, excluding the final memory todo |
 | `assemble_cases.py` | synthetic final assembly | Load, repair, assemble, validate, complexity-check, write JSONL, and emit errors; enforces final unique memory todo |
-| `validate_external_cases.py` | external_prompt JSONL | Validate external schema, provenance metadata, relationship-section uniqueness, fixed opening turn, plan format, and final unique memory todo |
+| `validate_external_cases.py` | external_prompt JSONL | Validate external schema, provenance metadata, relationship-section uniqueness, plan format, and final unique memory todo |
 
 `assemble_cases.py` and `check_plan_complexity_match.py` are synthetic-only. `validate_external_cases.py` is external_prompt-only.
 

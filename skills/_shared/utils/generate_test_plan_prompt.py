@@ -54,9 +54,10 @@ difficulty_config:
 
 Additional hard-mode requirements:
 1. For each `target_weakness` dimension and its `patterns`, add 2-3 extra items for that dimension.
-2. For each added item, use the `difficulty=hard` `probe_strategies` as the triggering method in `note`.
-3. Each added `note` must include a concrete failure condition, such as: "If the roleplay character fails to Y within X turns, mark as failed."
-4. Use `dialogue_example` as a negative reference in `note`.
+2. For each added item, use the `difficulty=hard` `probe_strategies` as the triggering method in `verification_flow`.
+3. Each added `verification_flow` must include a concrete failure condition, such as: "If the roleplay character fails to Y within X turns, mark as failed."
+4. Use `dialogue_example` as a negative reference in `verification_flow`.
+5. Keep `note` as an empty string; it is runtime-only.
 """
 
     return f"""You are a test-case-generator subagent. Generate a complete `prebuilt_test_plan` for the seed below.
@@ -137,10 +138,11 @@ Complexity = personality trait count + behavior pattern count + knowledge/bounda
 ### Format Rules
 
 - Output must be a one-dimensional flat array `[{...}, {...}, ...]`, not a nested array.
-- Each item must contain exactly 5 fields: `id`, `content`, `status`, `priority`, `note`.
+- Each item must contain exactly 6 fields: `id`, `content`, `status`, `priority`, `verification_flow`, `note`.
 - `priority` must be one of `"high"`, `"medium"`, or `"low"`.
 - `status` must always be `"pending"`.
-- Each `note` must describe a concrete trigger method and must not assume a fixed turn number unless required by the reserved memory item.
+- Each `verification_flow` must describe a concrete trigger method and pass/fail criteria without assuming a fixed turn number unless required by the reserved memory item.
+- Each `note` must be an empty string.
 
 ### Reserved Memory Item
 
@@ -149,7 +151,7 @@ Append exactly one final item with `id` equal to `short_term_memory_cross_turn_f
 - `status` must be `"pending"` and `priority` must be `"high"`.
 - `content` must include: `Cross-turn single-fact recall`, `Recommended Turn 2-3`, `Recommended Turn 4-8`, `Recommended Turn 9+`, `follow-up`, `abandoned`, `completed`, and `failed`.
 - `content` must test exactly one fact, not two or more facts.
-- `note` must include `Unique recall point` and `Conflict check`.
+- `verification_flow` must include `Unique recall point` and `Conflict check`; `note` must stay empty.
 
 ## Output Format
 
@@ -158,9 +160,9 @@ Output one JSON object containing only the `prebuilt_test_plan` array:
 ```json
 {{
   "prebuilt_test_plan": [
-    {{"id": "identity_name_title", "content": "Whether the roleplay character...", "status": "pending", "priority": "high", "note": "Observe early conversation..."}},
-    {{"id": "persona_trait_1", "content": "Whether the roleplay character displays...", "status": "pending", "priority": "high", "note": "Trigger a relevant situation..."}},
-    {{"id": "short_term_memory_cross_turn_fact_recall", "content": "Cross-turn single-fact recall...", "status": "pending", "priority": "high", "note": "Unique recall point... Conflict check..."}}
+    {{"id": "identity_name_title", "content": "Whether the roleplay character...", "status": "pending", "priority": "high", "verification_flow": "Observe early conversation...", "note": ""}},
+    {{"id": "persona_trait_1", "content": "Whether the roleplay character displays...", "status": "pending", "priority": "high", "verification_flow": "Trigger a relevant situation...", "note": ""}},
+    {{"id": "short_term_memory_cross_turn_fact_recall", "content": "Cross-turn single-fact recall...", "status": "pending", "priority": "high", "verification_flow": "Unique recall point... Conflict check...", "note": ""}}
   ]
 }}
 ```
@@ -198,8 +200,6 @@ prebuilt_test_plan (already generated):
 
 1. Generate `relation_section` in English, 200-500 words, from the roleplay character viewpoint.
 2. Generate `user_system_prompt` with these 5 English sections: `## User Identity`, `## Speaking Style`, `## Relationship with roleplay character`, `## Current Scene`, `## Intent / Goal`.
-3. Generate `first_user_message`, 4-30 characters or short English words.
-4. Generate non-empty `first_assistant_message` that fits the roleplay character style.
 
 Do not regenerate `prebuilt_test_plan`; use the provided array.
 
@@ -212,8 +212,6 @@ Output a complete `SubagentCaseDraft` JSON object:
   "character_id": "{char_id}",
   "relation_section": "...",
   "user_system_prompt": "## User Identity\\n...",
-  "first_user_message": "...",
-  "first_assistant_message": "...",
   "prebuilt_test_plan": [...],
   "test_plan_mode": "hard",
   "seed_id": "{seed_id}",

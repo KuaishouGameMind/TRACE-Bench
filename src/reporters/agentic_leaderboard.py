@@ -33,38 +33,26 @@ FINISH_BUCKETS: tuple[str, ...] = (
 
 
 def bucketize_finish_reason(reason: Any) -> str:
-    """Bucket the finish_reason text written by the agent into stable categories.
+    """Bucket the finish_reason into stable categories based on generator semantics.
 
-    - ``max_turns_reached`` / ``max_turns`` → ``max_turns``
-    - Starts with ``error`` → ``error``
-    - Matches common ending keywords (Chinese/English finish_conversation tool reason) → ``finish_tool``
+    The generator sets ``finish_reason`` to:
+    - ``"max_turns_reached"`` → loop exhausted
+    - ``"error"`` → API exception
+    - Any other value → the agent's reason text from ``finish_conversation`` tool call
+
+    - ``max_turns_reached`` → ``max_turns``
+    - ``error`` → ``error``
+    - Any other non-empty value → ``finish_tool`` (ended via finish_conversation)
     - Empty string / missing → ``unknown``
-    - Other → ``other``
     """
     r = (str(reason) if reason is not None else "").strip()
     if not r:
         return "unknown"
-    rl = r.lower()
-    if rl == "max_turns_reached" or rl == "max_turns" or "max_turns" in rl:
+    if r == "max_turns_reached":
         return "max_turns"
-    if rl == "error" or rl.startswith("error"):
+    if r == "error":
         return "error"
-    finish_keywords = (
-        "测试项",
-        "测试点",
-        "验证完",
-        "验证已",
-        "已结束",
-        "对话已",
-        "已自然结束",
-        "finish",
-        "completed",
-        "all tests",
-        "all checks",
-    )
-    if any(k in r for k in finish_keywords):
-        return "finish_tool"
-    return "other"
+    return "finish_tool"
 
 
 def bucketize_case_finish_reasons(cases: list[dict[str, Any]]) -> dict[str, int]:
@@ -153,6 +141,7 @@ def collect_rows(run_dir: Path) -> list[dict[str, Any]]:
                 "missing_records": int(summary.get("missing_records") or 0),
                 "completed_todos": int(summary.get("completed_todos") or 0),
                 "total_todos": int(summary.get("total_todos") or 0),
+                "completed_to_failed_flips": int(summary.get("completed_to_failed_flips") or 0),
                 "covered_todos": covered_todos,
                 "pass_at_covered": pass_at_covered,
                 "score_mode": str(score_mode),
@@ -315,8 +304,8 @@ def render_markdown(rows: list[dict[str, Any]], run_dir: Path) -> str:
         "- **error**: API call failed after 3 retries\n",
     ))
     lines.append(_t(
-        "- **other**：自然结束但理由文本没匹配上关键词的极少数 case\n",
-        "- **other**: ended naturally but finish reason text didn't match keywords\n",
+        "- **other**：非标准的意外结束（正常应为 0）\n",
+        "- **other**: unexpected ending not matching any known reason (should be 0)\n",
     ))
     lines.append(_t(
         "\n注意：**error case 不计入 Macro / Micro 分数**（valid_records 列才是真正参评的 case 数），"
@@ -337,6 +326,7 @@ def render_markdown(rows: list[dict[str, Any]], run_dir: Path) -> str:
         "Memory Macro",
         "Memory Micro",
         "Memory C/T",
+        "Flips C→F",
         "Completed/Covered/Total",
         "Valid/Records",
         "Errors",
@@ -365,6 +355,7 @@ def render_markdown(rows: list[dict[str, Any]], run_dir: Path) -> str:
             f"| {float(mem.get('macro_score') or 0.0):.2f} "
             f"| {float(mem.get('micro_score') or 0.0):.2f} "
             f"| {int(mem.get('completed_todos') or 0)}/{int(mem.get('total_todos') or 0)} "
+            f"| {r.get('completed_to_failed_flips') or 0} "
             f"| {r['completed_todos']}/{r['covered_todos']}/{r['total_todos']} "
             f"| {r['valid_records']}/{r['records']} "
             f"| {r['error_records']} | {r['missing_records']} "
