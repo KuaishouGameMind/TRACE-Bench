@@ -1,2 +1,0 @@
-{"ts":"2026-04-19T00:00:00Z","cmd":"keyword_search","query":"rust safety","top_k":5,"hit_chunk_ids":["u_0"],"hit_count":1,"empty":false,"cache_hit":false,"elapsed_ms":5}
-{"ts":"2026-04-19T00:01:00Z","cmd":"keyword_search","query":"python machine learning","top_k":5,"hit_chunk_ids":["u_1"],"hit_count":1,"empty":false,"cache_hit":false,"elapsed_ms":3}
