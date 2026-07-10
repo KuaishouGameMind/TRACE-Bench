@@ -1,111 +1,105 @@
-# TRACE BENCH: Task-driven Roleplay Agentic Checklist Evaluation
+<h1 align="center">
+  <img src="../asset/logo.png" alt="TRACE BENCH 标志" height="32" style="vertical-align: middle;">
+  TRACE BENCH：任务驱动的角色扮演智能体清单评测
+</h1>
 
-[![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](../LICENSE)
-[![arXiv](https://img.shields.io/badge/arXiv-coming_soon-b31b1b.svg)]()
+<p align="center"><strong>快手 GameMind 实验室</strong></p>
 
-**TRACE BENCH** 是一个面向角色扮演模型的 agentic benchmark。它不再依赖静态单轮问题或普通多轮 Judge 打分，而是让一个 **Agentic User** 主动和被测角色对话、维护结构化 todo、判断何时结束，并用确定性的任务完成率评估模型是否真正完成了角色扮演场景中的目标。框架还内置了 **Agentic 数据自进化**能力——把已完成的 benchmark 结果喂回 `evolve-agentic`，基于 trace 提取失败信号，生成下一版可继续评测的数据集。
+<p align="center">
+  <a href="https://kuaishou-gamemind.github.io/projects/trace_bench/">项目主页</a> ·
+  <a href="https://kuaishou-gamemind.github.io/projects/trace_bench/paper/main.pdf">论文</a> ·
+  <a href="../data/agentic/agentic_200.jsonl">数据集</a> ·
+  <a href="../README.md">English</a>
+</p>
 
-[English Documentation](../README.md)
+<p align="center">
+  <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.10+-blue.svg" alt="Python 3.10+"></a>
+  <a href="../LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/arXiv-coming_soon-b31b1b.svg" alt="arXiv 即将上线">
+</p>
 
-## 架构
+**TRACE BENCH** 用于评估角色扮演模型能否在自然多轮交互中满足固定的角色要求。一个 **Agentic User** 会主动验证每个清单项，在私有 todo 状态中记录证据，并在评测达到终态、显式轮数限制或运行错误时结束对话。因此，每个分数都能追溯到固定评测目标及其对话证据。
 
-```
-┌──────────┐    ┌──────────────┐    ┌───────────┐    ┌──────────┐    ┌──────────────┐
-│ 1. 加载  │───▶│ 2. 生成      │───▶│ 3. 评分    │───▶│ 4. HTML  │───▶│ 5. 排行榜    │
-│  Cases   │    │  多轮对话     │    │  Todo      │    │  报告     │    │  汇总         │
-│  JSONL   │    │              │    │  完成率     │    │  视图     │    │  .md / .json  │
-└──────────┘    └──────────────┘    └───────────┘    └──────────┘    └──────────────┘
-                      │
-                      ▼
-              ┌──────────────┐
-              │ Agentic User  │
-              │ • todo_list   │
-              │ • finish_conv │
-              └──────────────┘
-```
+<p align="center">
+  <img src="../asset/cartoon.png" alt="TRACE BENCH 框架" width="100%">
+</p>
 
-## 核心特性
+## 工作流程
 
-- **Agentic 评测**：主动 User Agent 通过工具调用驱动多轮对话，而非静态 prompt
-- **确定性评分**：主指标 `agentic_todo_completion` 基于 prebuilt test plan 计算
-- **内置数据自进化**：`evolve-agentic` 从历史 run 中提取失败信号，生成更难的数据集
-- **可续跑**：生成阶段按 `test_id` 跳过已有 `dialogue.jsonl` 记录
-- **默认不限轮数**：对话由 `finish_conversation` 结束（可选 max-turns 上限）
-- **LiteLLM-first**：模型调用通过 LiteLLM，默认支持 OpenAI-compatible endpoint
-- **稳定高吞吐**：buffered JSONL 写入、`orjson`、`jsonlines`、`tenacity` retry/backoff
-- **双语支持**：内置 prompt 支持 `en` / `zh`，用户说话风格按语言分目录
+1. 从角色设定与交互场景构建固定清单。
+2. Agentic User 与被测角色扮演模型进行自适应多轮对话。
+3. 在公开对话之外维护清单状态和支持证据。
+4. 基于不变的预构建清单计算任务完成率。
+5. 导出对话 trace、确定性分数、HTML 报告和排行榜。
+
+Agentic User 使用两个工具：`todo_list` 更新私有清单状态，`finish_conversation` 在所有必要项目完成评估后请求结束对话。
 
 ## 快速开始
 
 ```bash
-# 1. 安装依赖
-pip install -r requirements.txt
-
-# 2. 配置
-cp config.example.yaml config.yaml
-cp .env.example .env
-# 在 .env 中填写 OPENAI_BASE_URL, OPENAI_API_KEY, TARGET_MODEL, AGENTIC_USER_MODEL
-
-# 3. 验证
-python main.py --config config.yaml validate-config
-python scripts/smoke_tests.py
-
-# 4. 运行评测
-python main.py --config config.yaml run-agentic
-
-# 5. 数据自进化
-python main.py --config config.yaml evolve-agentic \
-  --cases-file data/agentic/agentic_200.jsonl \
-  --run-dir results/run_a \
-  --output-dir data/agentic_sets/evolved_001
-```
-
-## 安装
-
-```bash
+# 1. 创建环境并安装依赖
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-```
 
-## 配置
+# 2. 创建本地配置
+cp config.example.yaml config.yaml
+cp .env.example .env
+# 在 .env 中填写 OPENAI_BASE_URL、OPENAI_API_KEY、
+# TARGET_MODEL 和 AGENTIC_USER_MODEL
 
-在 `.env` 中设置模型 endpoint 和 API key：
+# 3. 验证本地资源并运行无 API 检查
+python main.py --config config.yaml validate-config
+python scripts/smoke_tests.py
 
-```bash
-OPENAI_BASE_URL=https://your-openai-compatible-endpoint/v1
-OPENAI_API_KEY=YOUR_API_KEY_HERE
-TARGET_MODEL=your-roleplay-model-name
-AGENTIC_USER_MODEL=your-agentic-user-model-name
-```
+# 4. 完整评测前先运行小规模 API smoke test
+python main.py --config config.yaml run-agentic \
+  --sample 2 \
+  --run-id smoke_test
 
-- `TARGET_MODEL` — 被测角色扮演模型
-- `AGENTIC_USER_MODEL` — 主动对话的 User Agent（也复用为语言质量评估器）
-
-使用 Anthropic、Gemini、Bedrock 等 LiteLLM 支持的 provider 时，按 LiteLLM 文档设置 provider-native 环境变量。详见 [模型要求](MODEL_REQUIREMENTS.md)。
-
-## 基本用法
-
-```bash
-# 完整评测
+# 5. 运行全部配置样例
 python main.py --config config.yaml run-agentic
+```
 
+`TARGET_MODEL` 是被测角色扮演模型。`AGENTIC_USER_MODEL` 驱动主动评测，并复用于语言质量判断；该模型应支持工具调用，或能稳定输出框架支持的 `<tool_call>...</tool_call>` 格式。
+
+模型调用统一通过 LiteLLM。OpenAI-compatible endpoint 可直接使用示例配置；Anthropic、Gemini、Bedrock 等 provider 可使用 LiteLLM 原生环境变量。详见[模型要求](MODEL_REQUIREMENTS.md)。
+
+## 常用命令
+
+```bash
 # 指定 run id
 python main.py --config config.yaml run-agentic --run-id qwen3_eval
 
-# 自定义 case 文件
-python main.py --config config.yaml run-agentic --cases-file data/agentic/my_cases.jsonl
+# 使用自定义样例文件
+python main.py --config config.yaml run-agentic \
+  --cases-file data/agentic/my_cases.jsonl
 
-# 数据自进化
+# 显式启用轮数上限
+python main.py --config config.yaml run-agentic \
+  --agentic-max-turns \
+  --max-turns 20
+```
+
+所有命令和参数见 [CLI 参考](CLI_REFERENCE.md)。
+
+## Agentic 数据演进
+
+已完成的 trace 可用于优化失败清单项的 `verification_flow`，同时保持 case ID、角色 prompt 和清单内容不变。
+
+```bash
 python main.py --config config.yaml evolve-agentic \
   --cases-file data/agentic/agentic_200.jsonl \
   --run-dir results/run_a \
   --run-dir results/run_b \
   --output-dir data/agentic_sets/evolved_001
+
+python main.py --config config.yaml validate-evolved-data \
+  --cases-file data/agentic_sets/evolved_001/cases.jsonl \
+  --manifest data/agentic_sets/evolved_001/manifest.json
 ```
 
-完整 CLI 参考见 [CLI_REFERENCE.md](CLI_REFERENCE.md)。
+输入、处理阶段、输出和不变量见 [Agentic 演进设计](AGENTIC_EVOLUTION_DESIGN.md)。
 
 ## 输出结构
 
@@ -114,29 +108,26 @@ results/<RUN_ID>/
 ├── leaderboard.md
 ├── leaderboard.json
 └── target/
-    ├── dialogue.jsonl       # 完整对话、agent trace、final todos
-    ├── score.json           # 确定性评分 + 语言质量汇总
+    ├── dialogue.jsonl       # 公开对话、私有 trace、最终 todos
+    ├── score.json           # 确定性分数和质量拆分
     └── html_view/
         ├── index.html       # 可浏览的静态对话报告
         └── *.html
 ```
 
-## 截图
-
-<!-- TODO: 添加 HTML 报告截图 -->
-![HTML Report](assets/report_screenshot.png)
+生成过程支持续跑：使用同一输出路径重新运行时，会跳过 `dialogue.jsonl` 中已有的 `test_id`。
 
 ## 文档
 
 | 文档 | 说明 |
 |------|------|
-| [CLI 参考](CLI_REFERENCE.md) | 所有命令和选项 |
+| [CLI 参考](CLI_REFERENCE.md) | 命令和参数 |
 | [数据格式](DATA_FORMAT.md) | Case schema 和字段定义 |
-| [评分说明](SCORING.md) | 主指标、语言质量、输出文件 |
-| [Prompt 与工具](PROMPTS_AND_TOOLS.md) | 内置 prompt 和 Agentic User 工具 schema |
-| [模型要求](MODEL_REQUIREMENTS.md) | 模型能力要求和轮数上限 |
-| [自进化设计](AGENTIC_EVOLUTION_DESIGN.md) | 数据自进化框架设计 |
-| [代码库概览](CODEBASE.md) | 架构和模块指南 |
+| [评分说明](SCORING.md) | 主指标和输出约定 |
+| [Prompt 与工具](PROMPTS_AND_TOOLS.md) | Agentic User prompt 和工具 schema |
+| [模型要求](MODEL_REQUIREMENTS.md) | 模型能力和轮数限制 |
+| [Agentic 演进设计](AGENTIC_EVOLUTION_DESIGN.md) | 基于 trace 的验证流程优化 |
+| [代码库概览](CODEBASE.md) | 架构和模块职责 |
 
 ## 项目结构
 
@@ -145,31 +136,34 @@ results/<RUN_ID>/
 ├── main.py                         # CLI 入口
 ├── config.example.yaml             # 配置模板
 ├── .env.example                    # 环境变量模板
-├── data/agentic/agentic_200.jsonl  # 默认 Agentic cases
-├── docs/                           # 文档
-├── scripts/smoke_tests.py          # 无 API 本地验证
-├── skills/                         # 英文 case/skill 资产
+├── data/agentic/agentic_200.jsonl  # 默认 200 条评测样例
+├── docs/                           # 用户与架构文档
+├── scripts/smoke_tests.py          # 本地无 API 验证
+├── skills/                         # 英文 case 构建资产
 └── src/
-    ├── runner.py                   # 编排生成、评分、HTML、leaderboard
-    ├── core/                       # 配置、schema、prompt、loader、IO、progress
-    ├── generators/                 # Agentic User 多轮 loop 和工具校验
-    ├── evaluators/                 # 语言质量评估
-    ├── models/                     # LiteLLM model adapter
-    └── reporters/                  # scoring、HTML、leaderboard
+    ├── runner.py                   # 评测与演进编排
+    ├── core/                       # 配置、schema、prompt、IO、并发
+    ├── generators/                 # Agentic User 对话循环与工具
+    ├── evaluators/                 # 回复质量评估
+    ├── evolution/                  # Trace 挖掘与验证流程优化
+    ├── models/                     # LiteLLM 模型适配
+    └── reporters/                  # 评分、HTML 与排行榜
 ```
 
 ## 引用
 
-如果你在研究中使用了 TRACE BENCH，请引用：
+如果你在研究中使用 TRACE BENCH，请引用：
 
 ```bibtex
-@misc{tracebench,
-  title = {{TRACE BENCH}: Task-driven Roleplay Agentic Checklist Evaluation},
-  author = {},
-  year = {2026},
-  howpublished = {\\url{https://github.com/...}},
+@misc{tracebench2026,
+  title  = {{TRACE BENCH}: Task-driven Roleplay Agentic Checklist Evaluation},
+  author = {{Kuaishou GameMind Lab}},
+  year   = {2026},
+  url    = {https://kuaishou-gamemind.github.io/projects/trace_bench/}
 }
 ```
+
+arXiv 页面上线后，本条目将替换为官方 BibTeX。
 
 ## 许可证
 

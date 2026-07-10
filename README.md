@@ -1,102 +1,105 @@
-# <img src="asset/logo.png" alt="Logo" height="40"> TRACE BENCH: Task-driven Roleplay Agentic Checklist Evaluation
+<h1 align="center">
+  <img src="asset/logo.png" alt="TRACE BENCH logo" height="32" style="vertical-align: middle;">
+  TRACE BENCH: Task-driven Roleplay Agentic Checklist Evaluation
+</h1>
 
-[![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![arXiv](https://img.shields.io/badge/arXiv-coming_soon-b31b1b.svg)]()
-
-**TRACE BENCH** is an agentic benchmark for evaluating roleplay models. Instead of static single-turn prompts or ordinary multi-turn Judge scoring, it uses an **Agentic User** to actively converse with the target roleplay character, maintain a structured todo list, decide when the interaction is complete, and score whether the model completed the expected roleplay tasks. The framework also includes built-in **Agentic data evolution** — feed completed benchmark runs back into `evolve-agentic` to extract trace-grounded verification strategies and publish a new version of the dataset.
-
-[中文文档](docs/README_zh.md)
-
-## Architecture
+<p align="center"><strong>Kuaishou GameMind Lab</strong></p>
 
 <p align="center">
-  <img src="asset/cartoon.png" alt="TRACE BENCH Framework" width="700">
+  <a href="https://kuaishou-gamemind.github.io/projects/trace_bench/">Project Page</a> ·
+  <a href="https://kuaishou-gamemind.github.io/projects/trace_bench/paper/main.pdf">Paper</a> ·
+  <a href="data/agentic/agentic_200.jsonl">Dataset</a> ·
+  <a href="docs/README_zh.md">中文文档</a>
 </p>
 
+<p align="center">
+  <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.10+-blue.svg" alt="Python 3.10+"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/arXiv-coming_soon-b31b1b.svg" alt="arXiv coming soon">
+</p>
 
+**TRACE BENCH** evaluates whether roleplay models satisfy fixed, role-specific requirements in natural multi-turn interaction. An **Agentic User** actively probes each checklist item, tracks evidence in a private todo state, and ends the conversation only after the evaluation reaches a terminal state or an explicit runtime limit/error occurs. This makes each score traceable to both a fixed target and its dialogue evidence.
 
-## Key Features
+<p align="center">
+  <img src="asset/cartoon.png" alt="TRACE BENCH framework" width="100%">
+</p>
 
-- **Agentic evaluation**: an active User Agent drives multi-turn dialogue with tool calls, not static prompts
-- **Deterministic scoring**: primary metric is `agentic_todo_completion` against a prebuilt test plan
-- **Built-in data evolution**: `evolve-agentic` extracts failure signals from completed runs and publishes harder datasets
-- **Resumable generation**: existing `test_id` rows in `dialogue.jsonl` are skipped on rerun
-- **Unbounded turns**: dialogue ends only when the User Agent calls `finish_conversation` (optional max-turns cap)
-- **LiteLLM-first**: model calls routed through LiteLLM; OpenAI-compatible endpoints work by default
-- **Stable high-throughput IO**: buffered JSONL writes, `orjson`, `jsonlines`, and `tenacity` retry/backoff
-- **Bilingual**: bundled prompts support `en` / `zh`; user speaking styles per language
+## How It Works
+
+1. Build a fixed checklist from each role profile and interaction scenario.
+2. Let the Agentic User adaptively converse with the target roleplay model.
+3. Track checklist states and supporting evidence outside the public dialogue.
+4. Score completed requirements against the unchanged prebuilt checklist.
+5. Export dialogue traces, deterministic scores, HTML reports, and leaderboard files.
+
+The Agentic User uses two tools: `todo_list` updates private checklist state, while `finish_conversation` requests termination after all required items have been evaluated.
 
 ## Quick Start
 
 ```bash
-# 1. Install dependencies
-pip install -r requirements.txt
-
-# 2. Configure
-cp config.example.yaml config.yaml
-cp .env.example .env
-# Fill in OPENAI_BASE_URL, OPENAI_API_KEY, TARGET_MODEL, AGENTIC_USER_MODEL in .env
-
-# 3. Validate
-python main.py --config config.yaml validate-config
-python scripts/smoke_tests.py
-
-# 4. Run benchmark
-python main.py --config config.yaml run-agentic
-
-# 5. Evolve data from completed runs
-python main.py --config config.yaml evolve-agentic \
-  --cases-file data/agentic/agentic_200.jsonl \
-  --run-dir results/run_a \
-  --output-dir data/agentic_sets/evolved_001
-```
-
-## Installation
-
-```bash
+# 1. Create an environment and install dependencies
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-```
 
-## Configuration
+# 2. Create local configuration
+cp config.example.yaml config.yaml
+cp .env.example .env
+# Fill in OPENAI_BASE_URL, OPENAI_API_KEY,
+# TARGET_MODEL, and AGENTIC_USER_MODEL in .env
 
-Set model endpoints and API keys in `.env`:
+# 3. Validate local resources and run no-API checks
+python main.py --config config.yaml validate-config
+python scripts/smoke_tests.py
 
-```bash
-OPENAI_BASE_URL=https://your-openai-compatible-endpoint/v1
-OPENAI_API_KEY=YOUR_API_KEY_HERE
-TARGET_MODEL=your-roleplay-model-name
-AGENTIC_USER_MODEL=your-agentic-user-model-name
-```
+# 4. Run a small API smoke evaluation before the full benchmark
+python main.py --config config.yaml run-agentic \
+  --sample 2 \
+  --run-id smoke_test
 
-- `TARGET_MODEL` — the roleplay model under evaluation
-- `AGENTIC_USER_MODEL` — the active User Agent (also reused for language-quality evaluation)
-
-For Anthropic, Gemini, Bedrock, or other LiteLLM-supported providers, set the provider-native environment variables documented by LiteLLM. See [Model Requirements](docs/MODEL_REQUIREMENTS.md) for details.
-
-## Basic Usage
-
-```bash
-# Full benchmark run
+# 5. Run all configured cases
 python main.py --config config.yaml run-agentic
+```
 
-# With fixed run id
+`TARGET_MODEL` is the roleplay model under evaluation. `AGENTIC_USER_MODEL` drives the active evaluation and is also reused for language-quality judgments. It should support tool calling or reliably emit the supported `<tool_call>...</tool_call>` format.
+
+Model calls are routed through LiteLLM. OpenAI-compatible endpoints work with the example configuration; Anthropic, Gemini, Bedrock, and other providers can use their LiteLLM-native environment variables. See [Model Requirements](docs/MODEL_REQUIREMENTS.md).
+
+## Common Commands
+
+```bash
+# Use a fixed run id
 python main.py --config config.yaml run-agentic --run-id qwen3_eval
 
-# With custom case file
-python main.py --config config.yaml run-agentic --cases-file data/agentic/my_cases.jsonl
+# Use a custom case file
+python main.py --config config.yaml run-agentic \
+  --cases-file data/agentic/my_cases.jsonl
 
-# Evolve benchmark data
+# Enable an explicit turn cap
+python main.py --config config.yaml run-agentic \
+  --agentic-max-turns \
+  --max-turns 20
+```
+
+For all commands and options, see the [CLI Reference](docs/CLI_REFERENCE.md).
+
+## Agentic Evolution
+
+Completed traces can be used to refine the `verification_flow` of failed checklist items while preserving case identities, role prompts, and checklist content.
+
+```bash
 python main.py --config config.yaml evolve-agentic \
   --cases-file data/agentic/agentic_200.jsonl \
   --run-dir results/run_a \
   --run-dir results/run_b \
   --output-dir data/agentic_sets/evolved_001
+
+python main.py --config config.yaml validate-evolved-data \
+  --cases-file data/agentic_sets/evolved_001/cases.jsonl \
+  --manifest data/agentic_sets/evolved_001/manifest.json
 ```
 
-For the full CLI reference, see [docs/CLI_REFERENCE.md](docs/CLI_REFERENCE.md).
+See [Agentic Evolution Design](docs/AGENTIC_EVOLUTION_DESIGN.md) for inputs, stages, outputs, and invariants.
 
 ## Output Structure
 
@@ -105,48 +108,46 @@ results/<RUN_ID>/
 ├── leaderboard.md
 ├── leaderboard.json
 └── target/
-    ├── dialogue.jsonl       # Full dialogue, agent trace, final todos
-    ├── score.json           # Deterministic scores + language-quality summary
+    ├── dialogue.jsonl       # Public dialogue, private trace, final todos
+    ├── score.json           # Deterministic scores and quality breakdowns
     └── html_view/
         ├── index.html       # Static browsable dialogue report
         └── *.html
 ```
 
-## Screenshot
-
-<!-- TODO: add HTML report screenshot -->
-![HTML Report](docs/assets/report_screenshot.png)
+Generation is resumable: rerunning with the same output path skips `test_id` values already present in `dialogue.jsonl`.
 
 ## Documentation
 
 | Document | Description |
 |----------|-------------|
-| [CLI Reference](docs/CLI_REFERENCE.md) | All commands and options |
+| [CLI Reference](docs/CLI_REFERENCE.md) | Commands and options |
 | [Data Format](docs/DATA_FORMAT.md) | Case schema and field definitions |
-| [Scoring](docs/SCORING.md) | Primary metric, language quality, outputs |
-| [Prompts & Tools](docs/PROMPTS_AND_TOOLS.md) | Bundled prompts and Agentic User tool schemas |
-| [Model Requirements](docs/MODEL_REQUIREMENTS.md) | Model capabilities and turn cap |
-| [Agentic Evolution Design](docs/AGENTIC_EVOLUTION_DESIGN.md) | Data evolution framework design |
-| [Codebase Overview](docs/CODEBASE.md) | Architecture and module guide |
+| [Scoring](docs/SCORING.md) | Primary metric and output contract |
+| [Prompts & Tools](docs/PROMPTS_AND_TOOLS.md) | Agentic User prompts and tool schemas |
+| [Model Requirements](docs/MODEL_REQUIREMENTS.md) | Model capabilities and turn limits |
+| [Agentic Evolution Design](docs/AGENTIC_EVOLUTION_DESIGN.md) | Trace-grounded verification refinement |
+| [Codebase Overview](docs/CODEBASE.md) | Architecture and module responsibilities |
 
 ## Project Layout
 
 ```text
 .
 ├── main.py                         # CLI entry point
-├── config.example.yaml             # Config template
+├── config.example.yaml             # Configuration template
 ├── .env.example                    # Environment template
-├── data/agentic/agentic_200.jsonl  # Default Agentic cases
-├── docs/                           # Documentation
+├── data/agentic/agentic_200.jsonl  # Default 200-case benchmark
+├── docs/                           # User and architecture documentation
 ├── scripts/smoke_tests.py          # Local no-API validation
-├── skills/                         # English case/skill assets
+├── skills/                         # English case-construction assets
 └── src/
-    ├── runner.py                   # Generation, scoring, HTML, leaderboard orchestration
-    ├── core/                       # Config, schema, prompt, loader, IO, progress utilities
-    ├── generators/                 # Agentic User loop and tool validation
-    ├── evaluators/                 # Language-quality evaluation
+    ├── runner.py                   # Benchmark and evolution orchestration
+    ├── core/                       # Config, schemas, prompts, IO, concurrency
+    ├── generators/                 # Agentic User dialogue loop and tools
+    ├── evaluators/                 # Response-quality evaluation
+    ├── evolution/                  # Trace mining and verification refinement
     ├── models/                     # LiteLLM model adapter
-    └── reporters/                  # Scoring, HTML, leaderboard writers
+    └── reporters/                  # Scoring, HTML, and leaderboard writers
 ```
 
 ## Citation
@@ -154,13 +155,15 @@ results/<RUN_ID>/
 If you use TRACE BENCH in your research, please cite:
 
 ```bibtex
-@misc{tracebench,
-  title = {{TRACE BENCH}: Task-driven Roleplay Agentic Checklist Evaluation},
-  author = {},
-  year = {2026},
-  howpublished = {\\url{https://github.com/...}},
+@misc{tracebench2026,
+  title  = {{TRACE BENCH}: Task-driven Roleplay Agentic Checklist Evaluation},
+  author = {{Kuaishou GameMind Lab}},
+  year   = {2026},
+  url    = {https://kuaishou-gamemind.github.io/projects/trace_bench/}
 }
 ```
+
+The official arXiv BibTeX will replace this entry after the arXiv page becomes available.
 
 ## License
 
