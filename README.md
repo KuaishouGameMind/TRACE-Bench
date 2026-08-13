@@ -6,22 +6,19 @@
 <p align="center"><strong>Kuaishou GameMind Lab</strong></p>
 
 <p align="center">
-  <a href="https://kuaishou-gamemind.github.io/projects/trace_bench/">Project Page</a> ·
-  <a href="https://kuaishou-gamemind.github.io/projects/trace_bench/paper/main.pdf">Paper</a> ·
-  <a href="data/agentic/agentic_200.jsonl">Dataset</a> ·
-  <a href="docs/README_zh.md">中文文档</a>
+  <a href="https://kuaishou-gamemind.github.io/projects/trace_bench/"><img src="https://img.shields.io/badge/Project-Page-blue.svg" alt="Project Page"></a>
+  <a href="https://arxiv.org/abs/2608.11236"><img src="https://img.shields.io/badge/arXiv-2608.11236-b31b1b.svg" alt="arXiv 2608.11236"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License"></a>
 </p>
 
 <p align="center">
-  <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.10+-blue.svg" alt="Python 3.10+"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/arXiv-coming_soon-b31b1b.svg" alt="arXiv coming soon">
+  <a href="docs/README_zh.md">中文文档</a>
 </p>
 
 **TRACE BENCH** evaluates whether roleplay models satisfy fixed, role-specific requirements in natural multi-turn interaction. An **Agentic User** actively probes each checklist item, tracks evidence in a private todo state, and ends the conversation only after the evaluation reaches a terminal state or an explicit runtime limit/error occurs. This makes each score traceable to both a fixed target and its dialogue evidence.
 
 <p align="center">
-  <img src="asset/cartoon.png" alt="TRACE BENCH framework" width="100%">
+  <img src="asset/framework.png" alt="TRACE BENCH framework" width="100%">
 </p>
 
 ## How It Works
@@ -156,14 +153,16 @@ If you use TRACE BENCH in your research, please cite:
 
 ```bibtex
 @misc{tracebench2026,
-  title  = {{TRACE BENCH}: Task-driven Roleplay Agentic Checklist Evaluation},
-  author = {{Kuaishou GameMind Lab}},
+  title  = {{TRACE Bench}: Task-driven Roleplay Agentic Checklist Evaluation},
+  author = {Jiahui Zhang and Ziwei Zhang and Yipeng Wang and Yibo Liu
+            and Haozhou Pang and Yikai Hu and Hongyan Ren and Lan Zhou
+            and Qi Gan and Kai Sheng},
   year   = {2026},
-  url    = {https://kuaishou-gamemind.github.io/projects/trace_bench/}
+  eprint = {2608.11236},
+  archivePrefix = {arXiv},
+  url    = {https://arxiv.org/abs/2608.11236}
 }
 ```
-
-The official arXiv BibTeX will replace this entry after the arXiv page becomes available.
 
 ## License
 

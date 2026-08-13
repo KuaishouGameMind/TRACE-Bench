@@ -6,16 +6,13 @@
 <p align="center"><strong>快手 GameMind 实验室</strong></p>
 
 <p align="center">
-  <a href="https://kuaishou-gamemind.github.io/projects/trace_bench/">项目主页</a> ·
-  <a href="https://kuaishou-gamemind.github.io/projects/trace_bench/paper/main.pdf">论文</a> ·
-  <a href="../data/agentic/agentic_200.jsonl">数据集</a> ·
-  <a href="../README.md">English</a>
+  <a href="https://kuaishou-gamemind.github.io/projects/trace_bench/"><img src="https://img.shields.io/badge/Project-Page-blue.svg" alt="Project Page"></a>
+  <a href="https://arxiv.org/abs/2608.11236"><img src="https://img.shields.io/badge/arXiv-2608.11236-b31b1b.svg" alt="arXiv 2608.11236"></a>
+  <a href="../LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License"></a>
 </p>
 
 <p align="center">
-  <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.10+-blue.svg" alt="Python 3.10+"></a>
-  <a href="../LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/arXiv-coming_soon-b31b1b.svg" alt="arXiv 即将上线">
+  <a href="../README.md">English</a>
 </p>
 
 **TRACE BENCH** 用于评估角色扮演模型能否在自然多轮交互中满足固定的角色要求。一个 **Agentic User** 会主动验证每个清单项，在私有 todo 状态中记录证据，并在评测达到终态、显式轮数限制或运行错误时结束对话。因此，每个分数都能追溯到固定评测目标及其对话证据。
@@ -156,14 +153,16 @@ results/<RUN_ID>/
 
 ```bibtex
 @misc{tracebench2026,
-  title  = {{TRACE BENCH}: Task-driven Roleplay Agentic Checklist Evaluation},
-  author = {{Kuaishou GameMind Lab}},
+  title  = {{TRACE Bench}: Task-driven Roleplay Agentic Checklist Evaluation},
+  author = {Jiahui Zhang and Ziwei Zhang and Yipeng Wang and Yibo Liu
+            and Haozhou Pang and Yikai Hu and Hongyan Ren and Lan Zhou
+            and Qi Gan and Kai Sheng},
   year   = {2026},
-  url    = {https://kuaishou-gamemind.github.io/projects/trace_bench/}
+  eprint = {2608.11236},
+  archivePrefix = {arXiv},
+  url    = {https://arxiv.org/abs/2608.11236}
 }
 ```
-
-arXiv 页面上线后，本条目将替换为官方 BibTeX。
 
 ## 许可证
 
